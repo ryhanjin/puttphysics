@@ -8,6 +8,8 @@ let animationCallbacks = [];
 let targetCamPos = new THREE.Vector3(0, -3, feetToMeters(10));
 let targetCamLookAt = new THREE.Vector3(0, feetToMeters(5), 0);
 let currentLookAt = new THREE.Vector3(0, feetToMeters(5), 0);
+let targetCamUp = new THREE.Vector3(0, 1, 0);
+let currentCamUp = new THREE.Vector3(0, 1, 0);
 
 // Store last dynamic camera call
 let lastBallPos = null;
@@ -59,6 +61,8 @@ export function initScene(container) {
     // Smooth camera transition
     camera.position.lerp(targetCamPos, 0.08);
     currentLookAt.lerp(targetCamLookAt, 0.08);
+    currentCamUp.lerp(targetCamUp, 0.08).normalize();
+    camera.up.copy(currentCamUp);
     camera.lookAt(currentLookAt);
 
     for (const cb of animationCallbacks) cb();
@@ -75,45 +79,30 @@ export function initScene(container) {
  * All have a minimum height of 3ft. span is in feet.
  */
 const CAMERA_PRESETS = {
-  A: {
-    name: 'A: Steep & Close',
-    heightFn: (s) => Math.max(3, s * 0.6 + 4),
-    backFn:   (s) => s * 0.5 + 4,
+  G: {
+    name: 'Tight',
+    heightFn: (s) => Math.max(3, s * 0.5 + 3),
+    backFn:   (s) => s * 0.45 + 3,
+    lookBias: 0.45,
+    useVisualPos: true,
+  },
+  H: {
+    name: 'Mid',
+    heightFn: (s) => Math.max(3, s * 0.65 + 4),
+    backFn:   (s) => s * 0.55 + 5,
     lookBias: 0.5,
+    useVisualPos: true,
   },
-  B: {
-    name: 'B: Steep & Far',
-    heightFn: (s) => Math.max(3, s * 0.8 + 5),
-    backFn:   (s) => s * 0.6 + 6,
-    lookBias: 0.5,
-  },
-  C: {
-    name: 'C: Overhead',
-    heightFn: (s) => Math.max(3, s * 1.0 + 6),
-    backFn:   (s) => s * 0.3 + 3,
-    lookBias: 0.5,
-  },
-  D: {
-    name: 'D: Broadcast Low',
-    heightFn: (s) => Math.max(3, s * 0.4 + 3),
-    backFn:   (s) => s * 0.8 + 8,
-    lookBias: 0.6,
-  },
-  E: {
-    name: 'E: FOV-Dynamic',
-    heightFn: null, // uses FOV math
-    backFn:   null,
-    lookBias: 0.5,
-  },
-  F: {
-    name: 'F: High & Tight',
-    heightFn: (s) => Math.max(3, s * 0.9 + 7),
-    backFn:   (s) => s * 0.4 + 5,
-    lookBias: 0.4,
+  I: {
+    name: 'Wide',
+    heightFn: (s) => Math.max(3, s * 0.85 + 6),
+    backFn:   (s) => s * 0.7 + 7,
+    lookBias: 0.55,
+    useVisualPos: true,
   },
 };
 
-let activePreset = 'B';
+let activePreset = 'H';
 let presetBtns = {};
 
 function createPresetUI() {
@@ -155,9 +144,9 @@ function updatePresetBtnStyles() {
 }
 
 /**
- * Dynamic camera — positions behind ball looking toward hole.
- * Uses the active preset to compute height and back offset.
- * Minimum height: 3ft always enforced.
+ * Dynamic camera — positions behind visual ball looking toward visual hole.
+ * Caller passes rotated (visual) positions so ball→hole direction is correct.
+ * Camera.up is rotated separately via setCameraUpForClock.
  */
 export function setDynamicCamera(ballPos, holePos) {
   lastBallPos = ballPos;
@@ -168,36 +157,8 @@ export function setDynamicCamera(ballPos, holePos) {
   const spanFt = Math.sqrt(dx * dx + dy * dy);
 
   const preset = CAMERA_PRESETS[activePreset];
-  let heightFt, backFt;
-
-  if (preset.heightFn) {
-    // Simple formula presets
-    heightFt = preset.heightFn(spanFt);
-    backFt = preset.backFn(spanFt);
-  } else {
-    // FOV-based preset (E)
-    const spanM = feetToMeters(spanFt);
-    const t = Math.min(spanFt / 30, 1);
-    const thetaDeg = 55 - 10 * t;
-    const theta = thetaDeg * (Math.PI / 180);
-
-    const vFov = camera.fov * (Math.PI / 180);
-    const aspect = Math.max(camera.aspect, 0.5);
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
-    const margin = 1.4;
-
-    const apparentV = spanM * Math.cos(theta);
-    const apparentH = feetToMeters(Math.abs(dx));
-    const distV = (apparentV * margin / 2) / Math.tan(vFov / 2);
-    const distH = (apparentH * margin / 2) / Math.tan(hFov / 2);
-    const opticalDist = Math.max(distV, distH, feetToMeters(5));
-
-    heightFt = Math.max(3, metersToFeet(opticalDist * Math.sin(theta)));
-    backFt = metersToFeet(opticalDist * Math.cos(theta));
-  }
-
-  // Enforce minimum height
-  heightFt = Math.max(3, heightFt);
+  const heightFt = Math.max(3, preset.heightFn(spanFt));
+  const backFt = preset.backFn(spanFt);
 
   const spanM = feetToMeters(spanFt);
   const dirX = spanM > 0 ? feetToMeters(dx) / spanM : 0;
@@ -207,7 +168,6 @@ export function setDynamicCamera(ballPos, holePos) {
   const camX = ballM.x - dirX * feetToMeters(backFt);
   const camY = ballM.y - dirY * feetToMeters(backFt);
 
-  // LookAt biased between ball and hole (0=ball, 1=hole)
   const bias = preset.lookBias;
   const lookX = feetToMeters(ballPos.x + dx * bias);
   const lookY = feetToMeters(ballPos.y + dy * bias);
@@ -216,6 +176,15 @@ export function setDynamicCamera(ballPos, holePos) {
   targetCamLookAt.set(lookX, lookY, 0);
 }
 
+/**
+ * Rotate camera.up so ball→hole always appears as a vertical line on screen.
+ * Default up is (0,1,0). Rotating by green's Z rotation angle:
+ *   up = (-sin(rot), cos(rot), 0)
+ */
+export function setCameraUpForClock(clockPosition) {
+  const rot = -((clockPosition - 6) * 30) * Math.PI / 180;
+  targetCamUp.set(-Math.sin(rot), Math.cos(rot), 0);
+}
 export function getScene() { return scene; }
 export function getCamera() { return camera; }
 export function getRenderer() { return renderer; }

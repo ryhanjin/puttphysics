@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { initScene, setDynamicCamera, getCamera, getRenderer } from './renderer/scene.js';
-import { createGreen, updateGreenSlope, getGreenDimensions } from './renderer/green.js';
+import { initScene, setDynamicCamera, setCameraUpForClock, getCamera, getRenderer } from './renderer/scene.js';
+import { createGreen, updateGreenSlope, getGreenDimensions, createClockOverlay, updateSlopeLabels } from './renderer/green.js';
 import { createBall, setBallPosition, animateBall } from './renderer/ball.js';
 import { createHole, createFlagStick, updateHolePosition } from './renderer/hole.js';
 import {
@@ -25,6 +25,8 @@ const { scene, camera, renderer } = initScene(viewport);
 // Create green
 const greenGroup = createGreen();
 addToScene(greenGroup);
+const clockOverlay = createClockOverlay();
+addToScene(clockOverlay);
 
 // Hole is always at center of green. Ball moves based on distance.
 let holePos = { x: 0, y: 0 };
@@ -76,9 +78,10 @@ function onParamsChanged() {
   // Move ball
   setBallPosition(ballStart.x, ballStart.y);
 
-  // Update slope visual immediately
+  // Update slope visual — includes Z rotation based on clock position
   const { forward, lateral } = decomposeSlope(params.slopePercent, params.clockPosition);
-  updateGreenSlope(forward, lateral);
+  updateGreenSlope(forward, lateral, params.clockPosition);
+  updateSlopeLabels(forward, lateral);
 
   // Update aim line — length = intended distance
   const aimTarget = getAimTarget(params);
@@ -89,8 +92,18 @@ function onParamsChanged() {
   handlePos.z += 0.006;
   aimHandleMesh.position.copy(handlePos);
 
-  // Dynamic camera — frames ball to hole, horizontal movement only
-  setDynamicCamera(ballStart, holePos);
+  // Rotate camera.up so ball→hole is always a vertical line on screen
+  setCameraUpForClock(params.clockPosition);
+
+  // Camera: pass visual (rotated) ball and hole positions
+  const rot = -((params.clockPosition - 6) * 30) * Math.PI / 180;
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+  const visBallX = ballStart.x * cosR - ballStart.y * sinR;
+  const visBallY = ballStart.x * sinR + ballStart.y * cosR;
+  const visHoleX = holePos.x * cosR - holePos.y * sinR;
+  const visHoleY = holePos.x * sinR + holePos.y * cosR;
+  setDynamicCamera({ x: visBallX, y: visBallY }, { x: visHoleX, y: visHoleY });
 }
 
 controls.onParamChange(onParamsChanged);

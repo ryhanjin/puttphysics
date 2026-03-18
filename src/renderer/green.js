@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { feetToMeters } from '../utils/units.js';
 
-const GREEN_WIDTH = 15; // ft
-const GREEN_LENGTH = 25; // ft
+const GREEN_WIDTH = 40; // ft
+const GREEN_LENGTH = 40; // ft
 
 let greenMesh;
 let greenGroup;

@@ -1,23 +1,15 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { feetToMeters, metersToFeet } from '../utils/units.js';
 
-let scene, camera, renderer, orbitControls;
+let scene, camera, renderer;
 let animationCallbacks = [];
 
-// Free camera toggle state
-let freeCam = false;
-
-// Camera preset state (used when freeCam is false)
+// Camera preset state
 let targetCamPos = new THREE.Vector3(0, -3, feetToMeters(10));
 let targetCamLookAt = new THREE.Vector3(0, feetToMeters(5), 0);
 let currentLookAt = new THREE.Vector3(0, feetToMeters(5), 0);
 
-// Debug overlay + toggle button
-let debugEl = null;
-let toggleBtn = null;
-
-// Store last dynamic camera call so we can snap back
+// Store last dynamic camera call
 let lastBallPos = null;
 let lastHolePos = null;
 
@@ -50,44 +42,8 @@ export function initScene(container) {
   directional.castShadow = true;
   scene.add(directional);
 
-  // OrbitControls (always created, but disabled by default)
-  orbitControls = new OrbitControls(camera, renderer.domElement);
-  orbitControls.enableDamping = true;
-  orbitControls.dampingFactor = 0.1;
-  orbitControls.target.set(0, 0, 0);
-  orbitControls.enabled = false;
-
-  // Debug overlay (hidden by default)
-  debugEl = document.createElement('div');
-  debugEl.style.cssText = `
-    position: fixed; top: 10px; right: 10px; z-index: 9999;
-    background: rgba(0,0,0,0.85); color: #0f0; font-family: monospace;
-    font-size: 13px; padding: 10px 14px; border-radius: 6px;
-    pointer-events: none; white-space: pre; display: none;
-  `;
-  document.body.appendChild(debugEl);
-
-  // Toggle button
-  toggleBtn = document.createElement('button');
-  toggleBtn.textContent = 'Free Cam: OFF';
-  toggleBtn.style.cssText = `
-    position: fixed; bottom: 10px; right: 10px; z-index: 9999;
-    background: #1a2a3a; color: #4ecdc4; border: 1px solid #4ecdc4;
-    font-family: monospace; font-size: 13px; padding: 6px 12px;
-    border-radius: 4px; cursor: pointer;
-  `;
-  toggleBtn.addEventListener('click', () => {
-    freeCam = !freeCam;
-    orbitControls.enabled = freeCam;
-    toggleBtn.textContent = freeCam ? 'Free Cam: ON' : 'Free Cam: OFF';
-    debugEl.style.display = freeCam ? 'block' : 'none';
-
-    if (!freeCam && lastBallPos && lastHolePos) {
-      // Snap back to dynamic camera
-      setDynamicCamera(lastBallPos, lastHolePos, true);
-    }
-  });
-  document.body.appendChild(toggleBtn);
+  // Preset selector UI
+  createPresetUI();
 
   // Handle resize
   window.addEventListener('resize', () => {
@@ -100,22 +56,10 @@ export function initScene(container) {
   function animate() {
     requestAnimationFrame(animate);
 
-    if (freeCam) {
-      orbitControls.update();
-      // Update debug overlay
-      const p = camera.position;
-      const t = orbitControls.target;
-      debugEl.textContent =
-        `cam pos:    x=${p.x.toFixed(3)} y=${p.y.toFixed(3)} z=${p.z.toFixed(3)}\n` +
-        `cam pos ft: x=${metersToFeet(p.x).toFixed(1)} y=${metersToFeet(p.y).toFixed(1)} z=${metersToFeet(p.z).toFixed(1)}\n` +
-        `lookAt:     x=${t.x.toFixed(3)} y=${t.y.toFixed(3)} z=${t.z.toFixed(3)}\n` +
-        `lookAt ft:  x=${metersToFeet(t.x).toFixed(1)} y=${metersToFeet(t.y).toFixed(1)} z=${metersToFeet(t.z).toFixed(1)}`;
-    } else {
-      // Smooth camera transition
-      camera.position.lerp(targetCamPos, 0.08);
-      currentLookAt.lerp(targetCamLookAt, 0.08);
-      camera.lookAt(currentLookAt);
-    }
+    // Smooth camera transition
+    camera.position.lerp(targetCamPos, 0.08);
+    currentLookAt.lerp(targetCamLookAt, 0.08);
+    camera.lookAt(currentLookAt);
 
     for (const cb of animationCallbacks) cb();
     renderer.render(scene, camera);
@@ -126,40 +70,150 @@ export function initScene(container) {
 }
 
 /**
- * Dynamic camera — "TV broadcast" angle from behind the hole looking back at ball.
- * Derived from user-tuned position at 10ft putt:
- *   cam ft: x≈0, y≈18, z≈8.5  with ball at y=-10, hole at y=0
- *   → camera is hole_y + span*0.8 + 10 behind hole
- *   → height is span*0.5 + 3.5
- *   → looks at midpoint between ball and hole
- * X shifts horizontally to track aim angle — no tilt.
+ * Camera presets — 6 variations for A/B testing.
+ * Each preset defines: heightFn(span), backFn(span), lookAtBias (0=ball, 1=hole)
+ * All have a minimum height of 3ft. span is in feet.
  */
-export function setDynamicCamera(ballPos, holePos, force = false) {
+const CAMERA_PRESETS = {
+  A: {
+    name: 'A: Steep & Close',
+    heightFn: (s) => Math.max(3, s * 0.6 + 4),
+    backFn:   (s) => s * 0.5 + 4,
+    lookBias: 0.5,
+  },
+  B: {
+    name: 'B: Steep & Far',
+    heightFn: (s) => Math.max(3, s * 0.8 + 5),
+    backFn:   (s) => s * 0.6 + 6,
+    lookBias: 0.5,
+  },
+  C: {
+    name: 'C: Overhead',
+    heightFn: (s) => Math.max(3, s * 1.0 + 6),
+    backFn:   (s) => s * 0.3 + 3,
+    lookBias: 0.5,
+  },
+  D: {
+    name: 'D: Broadcast Low',
+    heightFn: (s) => Math.max(3, s * 0.4 + 3),
+    backFn:   (s) => s * 0.8 + 8,
+    lookBias: 0.6,
+  },
+  E: {
+    name: 'E: FOV-Dynamic',
+    heightFn: null, // uses FOV math
+    backFn:   null,
+    lookBias: 0.5,
+  },
+  F: {
+    name: 'F: High & Tight',
+    heightFn: (s) => Math.max(3, s * 0.9 + 7),
+    backFn:   (s) => s * 0.4 + 5,
+    lookBias: 0.4,
+  },
+};
+
+let activePreset = 'B';
+let presetBtns = {};
+
+function createPresetUI() {
+  const bar = document.createElement('div');
+  bar.style.cssText = `
+    position: fixed; bottom: 40px; right: 10px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 4px;
+  `;
+  for (const key of Object.keys(CAMERA_PRESETS)) {
+    const btn = document.createElement('button');
+    btn.textContent = CAMERA_PRESETS[key].name;
+    btn.style.cssText = `
+      background: #1a2a3a; color: #4ecdc4; border: 1px solid #4ecdc4;
+      font-family: monospace; font-size: 11px; padding: 4px 8px;
+      border-radius: 3px; cursor: pointer; text-align: left;
+    `;
+    btn.addEventListener('click', () => {
+      activePreset = key;
+      updatePresetBtnStyles();
+      if (lastBallPos && lastHolePos) setDynamicCamera(lastBallPos, lastHolePos);
+    });
+    bar.appendChild(btn);
+    presetBtns[key] = btn;
+  }
+  document.body.appendChild(bar);
+  updatePresetBtnStyles();
+}
+
+function updatePresetBtnStyles() {
+  for (const [key, btn] of Object.entries(presetBtns)) {
+    if (key === activePreset) {
+      btn.style.background = '#4ecdc4';
+      btn.style.color = '#0a1628';
+    } else {
+      btn.style.background = '#1a2a3a';
+      btn.style.color = '#4ecdc4';
+    }
+  }
+}
+
+/**
+ * Dynamic camera — positions behind ball looking toward hole.
+ * Uses the active preset to compute height and back offset.
+ * Minimum height: 3ft always enforced.
+ */
+export function setDynamicCamera(ballPos, holePos) {
   lastBallPos = ballPos;
   lastHolePos = holePos;
 
-  if (freeCam && !force) return;
-
-  const midX = (ballPos.x + holePos.x) / 2;
-  const midY = (ballPos.y + holePos.y) / 2;
-
   const dx = holePos.x - ballPos.x;
   const dy = holePos.y - ballPos.y;
-  const span = Math.sqrt(dx * dx + dy * dy);
+  const spanFt = Math.sqrt(dx * dx + dy * dy);
 
-  // Height scales with distance — taller for longer putts
-  const heightFt = span * 0.5 + 3.5;
-  const z = feetToMeters(heightFt);
+  const preset = CAMERA_PRESETS[activePreset];
+  let heightFt, backFt;
 
-  // Camera behind the ball, looking toward the hole
-  const camYFt = ballPos.y - (span * 0.8 + 10);
-  const camY = feetToMeters(camYFt);
+  if (preset.heightFn) {
+    // Simple formula presets
+    heightFt = preset.heightFn(spanFt);
+    backFt = preset.backFn(spanFt);
+  } else {
+    // FOV-based preset (E)
+    const spanM = feetToMeters(spanFt);
+    const t = Math.min(spanFt / 30, 1);
+    const thetaDeg = 55 - 10 * t;
+    const theta = thetaDeg * (Math.PI / 180);
 
-  // X tracks the midpoint horizontally only
-  targetCamPos.set(feetToMeters(midX), camY, z);
+    const vFov = camera.fov * (Math.PI / 180);
+    const aspect = Math.max(camera.aspect, 0.5);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const margin = 1.4;
 
-  // Look at the midpoint between ball and hole
-  targetCamLookAt.set(feetToMeters(midX), feetToMeters(midY), 0);
+    const apparentV = spanM * Math.cos(theta);
+    const apparentH = feetToMeters(Math.abs(dx));
+    const distV = (apparentV * margin / 2) / Math.tan(vFov / 2);
+    const distH = (apparentH * margin / 2) / Math.tan(hFov / 2);
+    const opticalDist = Math.max(distV, distH, feetToMeters(5));
+
+    heightFt = Math.max(3, metersToFeet(opticalDist * Math.sin(theta)));
+    backFt = metersToFeet(opticalDist * Math.cos(theta));
+  }
+
+  // Enforce minimum height
+  heightFt = Math.max(3, heightFt);
+
+  const spanM = feetToMeters(spanFt);
+  const dirX = spanM > 0 ? feetToMeters(dx) / spanM : 0;
+  const dirY = spanM > 0 ? feetToMeters(dy) / spanM : 1;
+
+  const ballM = { x: feetToMeters(ballPos.x), y: feetToMeters(ballPos.y) };
+  const camX = ballM.x - dirX * feetToMeters(backFt);
+  const camY = ballM.y - dirY * feetToMeters(backFt);
+
+  // LookAt biased between ball and hole (0=ball, 1=hole)
+  const bias = preset.lookBias;
+  const lookX = feetToMeters(ballPos.x + dx * bias);
+  const lookY = feetToMeters(ballPos.y + dy * bias);
+
+  targetCamPos.set(camX, camY, feetToMeters(heightFt));
+  targetCamLookAt.set(lookX, lookY, 0);
 }
 
 export function getScene() { return scene; }

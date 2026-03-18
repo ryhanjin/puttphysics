@@ -1,0 +1,9 @@
+export const GRAVITY = 32.174; // ft/s^2
+export const STIMP_EXIT_VELOCITY = 6.27; // ft/s (standard stimpmeter ramp)
+export const HOLE_DIAMETER = 4.25 / 12; // ft (4.25 inches)
+export const BALL_DIAMETER = 1.68 / 12; // ft (1.68 inches)
+export const TIMESTEP = 0.001; // seconds
+export const ROTATIONAL_FACTOR = 5 / 7; // rolling sphere on incline
+export const MIN_SPEED = 0.01; // ft/s — below this, ball has stopped
+export const CAPTURE_RADIUS = (HOLE_DIAMETER - BALL_DIAMETER) / 2; // ft
+export const CAPTURE_MAX_SPEED = 5.5; // ft/s — above this, ball lips out

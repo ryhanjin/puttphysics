@@ -46,10 +46,10 @@ export function buildControls(container) {
   }
 
   container.innerHTML = `
-    <div class="panel-title">Putt Physics</div>
+    <div class="panel-title">Putt <span>Physics</span></div>
 
     <div class="control-section">
-      <div class="section-label">Putt Settings</div>
+      <div class="section-label"><span class="emoji">🏌️</span> Putt Settings</div>
 
       <div class="control-label">
         Distance to Hole
@@ -82,10 +82,10 @@ export function buildControls(container) {
     </div>
 
     <div class="control-section">
-      <div class="section-label">Green</div>
+      <div class="section-label"><span class="emoji">⛳</span> Green Conditions</div>
 
       <label class="control-label">
-        Green Speed (Stimpmeter)
+        Stimpmeter
         <div class="slider-row">
           <input type="range" id="ctrl-stimp" min="6" max="14" step="0.5" value="10">
           <span id="ctrl-stimp-val" class="slider-value">10 (Medium)</span>
@@ -114,7 +114,7 @@ export function buildControls(container) {
     </div>
 
     <div class="control-section">
-      <div class="section-label">Error Model</div>
+      <div class="section-label"><span class="emoji">🎯</span> Error Model</div>
 
       <div class="control-label">
         Speed Error (95% range)
@@ -132,7 +132,7 @@ export function buildControls(container) {
     </div>
 
     <div class="control-section">
-      <div class="section-label">Mode</div>
+      <div class="section-label"><span class="emoji">🌿</span> Mode</div>
       <div class="mode-toggle">
         <button id="btn-mode-single" class="mode-btn active">Single Putt</button>
         <button id="btn-mode-mc" class="mode-btn">Monte Carlo</button>

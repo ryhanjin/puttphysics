@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Putt Physics — Sunshine Fairway</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Fredoka', sans-serif;
+    height: 100vh;
+    display: flex;
+    background: #E3F2FD;
+    overflow: hidden;
+    color: #333;
+  }
+
+  .panel {
+    width: 320px;
+    min-width: 320px;
+    height: 100vh;
+    background: #FFFFFF;
+    background-image: radial-gradient(circle, rgba(0,155,217,0.03) 1px, transparent 1px);
+    background-size: 16px 16px;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-right: 1px solid #E0E0E0;
+    scrollbar-width: thin;
+  }
+  .panel::-webkit-scrollbar { width: 6px; }
+  .panel::-webkit-scrollbar-thumb { background: #B0BEC5; border-radius: 3px; }
+
+  .title {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #009BD9;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+    padding-bottom: 6px;
+    border-bottom: 3px solid #E0F7FA;
+  }
+  .title span { color: #44AF35; }
+
+  .card {
+    background: #F5F5F5;
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow:
+      0 1px 4px rgba(0,0,0,0.04),
+      0 2px 8px rgba(0,0,0,0.02);
+  }
+  .card-header {
+    font-size: 13px;
+    font-weight: 600;
+    color: #009BD9;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-header .emoji { font-size: 16px; }
+
+  .arrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .arrow-row label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #666;
+    min-width: 80px;
+  }
+  .arrow-control { display: flex; align-items: center; gap: 4px; }
+  .arrow-btn {
+    width: 34px; height: 34px;
+    border: none; border-radius: 24px;
+    background: #FFF;
+    color: #009BD9;
+    font-size: 14px;
+    font-family: 'Fredoka', sans-serif;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,1);
+    transition: all 0.15s ease;
+  }
+  .arrow-btn:hover { background: #E3F2FD; transform: scale(1.08); box-shadow: 0 3px 8px rgba(0,155,217,0.15); }
+  .arrow-btn:active { transform: scale(0.95); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+  .arrow-value {
+    min-width: 60px; text-align: center;
+    font-size: 16px; font-weight: 600; color: #333;
+    background: #FFF;
+    padding: 6px 10px; border-radius: 24px;
+    border: 2px solid #E3F2FD;
+  }
+
+  .toggle-row { display: flex; gap: 4px; margin-bottom: 10px; }
+  .toggle-btn {
+    flex: 1; padding: 8px 6px;
+    border: 2px solid #E0E0E0; border-radius: 24px;
+    background: #FFF;
+    color: #999;
+    font-size: 12px; font-weight: 500;
+    font-family: 'Fredoka', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .toggle-btn:hover { border-color: #009BD9; color: #009BD9; }
+  .toggle-btn.active {
+    background: #009BD9; color: #FFF; border-color: #009BD9;
+    box-shadow: 0 3px 8px rgba(0,155,217,0.3);
+  }
+  .toggle-btn:active { transform: scale(0.96); }
+
+  .slider-group { margin-bottom: 10px; }
+  .slider-label {
+    display: flex; justify-content: space-between;
+    font-size: 13px; font-weight: 500; color: #666; margin-bottom: 6px;
+  }
+  .slider-label .value { color: #009BD9; font-weight: 600; }
+  input[type="range"] {
+    -webkit-appearance: none; width: 100%; height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #B3E5FC, #009BD9);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #FFF; border: 3px solid #009BD9;
+    box-shadow: 0 2px 8px rgba(0,155,217,0.25);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 3px 12px rgba(0,155,217,0.35);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #FFF; border: 3px solid #009BD9;
+    box-shadow: 0 2px 8px rgba(0,155,217,0.25); cursor: pointer;
+  }
+
+  .preset-row { display: flex; gap: 4px; margin-top: 6px; }
+  .preset-btn {
+    flex: 1; padding: 6px 4px;
+    border: 2px solid #E0E0E0; border-radius: 24px;
+    background: #FFF; color: #999;
+    font-size: 11px; font-weight: 500;
+    font-family: 'Fredoka', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .preset-btn:hover { border-color: #009BD9; color: #009BD9; }
+  .preset-btn.active { background: #009BD9; color: #FFF; border-color: #009BD9; }
+  .preset-btn:active { transform: scale(0.95); }
+
+  .clock-container { display: flex; justify-content: center; padding: 8px 0; }
+  .clock {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: #FFF;
+    border: 3px solid #E0E0E0;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .clock-number {
+    position: absolute; font-size: 10px; font-weight: 600; color: #B0BEC5;
+    width: 16px; text-align: center; line-height: 16px;
+  }
+  .clock-arrow {
+    position: absolute; top: 50%; left: 50%;
+    width: 4px; height: 40px; background: #009BD9;
+    border-radius: 2px; transform-origin: top center;
+    transform: translateX(-50%) rotate(180deg);
+    box-shadow: 0 2px 4px rgba(0,155,217,0.3);
+  }
+  .clock-arrow::after {
+    content: ''; position: absolute; bottom: -6px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 6px solid transparent; border-right: 6px solid transparent;
+    border-top: 8px solid #009BD9;
+  }
+  .clock-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #009BD9; border: 2px solid #FFF;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2); z-index: 2;
+  }
+
+  .error-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .error-btn {
+    padding: 6px 10px;
+    border: 2px solid #E0E0E0; border-radius: 24px;
+    background: #FFF; color: #999;
+    font-size: 12px; font-weight: 500;
+    font-family: 'Fredoka', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .error-btn:hover { border-color: #009BD9; color: #009BD9; }
+  .error-btn.active { background: #009BD9; color: #FFF; border-color: #009BD9; }
+  .error-btn:active { transform: scale(0.95); }
+
+  .putt-btn {
+    width: 100%; padding: 16px; border: none; border-radius: 24px;
+    background: linear-gradient(180deg, #29B6F6 0%, #009BD9 50%, #0288D1 100%);
+    color: #FFF;
+    font-size: 22px; font-weight: 700;
+    font-family: 'Fredoka', sans-serif;
+    cursor: pointer; letter-spacing: 1px;
+    box-shadow:
+      0 4px 12px rgba(0,155,217,0.35),
+      0 2px 4px rgba(0,0,0,0.1),
+      inset 0 2px 0 rgba(255,255,255,0.3),
+      inset 0 -2px 0 rgba(0,0,0,0.08);
+    transition: all 0.15s ease;
+  }
+  .putt-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0,155,217,0.4), 0 3px 6px rgba(0,0,0,0.1), inset 0 2px 0 rgba(255,255,255,0.3);
+  }
+  .putt-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 6px rgba(0,155,217,0.25), inset 0 2px 0 rgba(0,0,0,0.1);
+  }
+
+  .clear-btn {
+    width: 100%; padding: 10px;
+    border: 2px solid #E0E0E0; border-radius: 24px;
+    background: #FFF; color: #999;
+    font-size: 14px; font-weight: 600;
+    font-family: 'Fredoka', sans-serif;
+    cursor: pointer; margin-top: 8px;
+    transition: all 0.15s ease;
+  }
+  .clear-btn:hover { border-color: #EF5350; color: #EF5350; }
+  .clear-btn:active { transform: scale(0.97); }
+
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #EEEEEE;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { font-size: 13px; color: #999; }
+  .stat-value { font-size: 18px; font-weight: 700; color: #009BD9; }
+
+  .viewport {
+    flex: 1; height: 100vh;
+    background: linear-gradient(180deg, #81C784 0%, #4CAF50 100%);
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .green-surface {
+    width: 70%; height: 75%;
+    background: linear-gradient(135deg, #66BB6A 0%, #4CAF50 50%, #43A047 100%);
+    border-radius: 50px; position: relative;
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.1), 0 0 40px rgba(0,0,0,0.15);
+    overflow: hidden;
+  }
+  .green-surface::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .hole {
+    position: absolute; top: 28%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #2E7D32;
+    border: 2px solid #FFF;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.4), 0 0 8px rgba(255,255,255,0.2);
+  }
+  .flag {
+    position: absolute; top: 28%; left: 50%;
+    transform: translate(4px, -100%);
+    width: 2px; height: 30px; background: #FFF;
+  }
+  .flag::after {
+    content: ''; position: absolute; top: 0; left: 2px;
+    width: 16px; height: 10px; background: #009BD9;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .ball {
+    position: absolute; bottom: 25%; left: 50%;
+    transform: translate(-50%, 50%);
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFF, #E0E0E0);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .putt-line {
+    position: absolute; top: 30%; left: 50%;
+    transform: translateX(-50%);
+    width: 2px; height: 42%;
+    border-left: 2px dashed rgba(255,255,255,0.4);
+  }
+  .viewport-label {
+    position: absolute; bottom: 20px; right: 20px;
+    color: rgba(255,255,255,0.4);
+    font-family: 'Fredoka', sans-serif; font-size: 14px; font-weight: 500;
+  }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <div class="title"><span>Putt</span> Physics</div>
+    <div class="card">
+      <div class="card-header"><span class="emoji">🏌️</span> Putt Settings</div>
+      <div class="arrow-row">
+        <label>Distance</label>
+        <div class="arrow-control">
+          <button class="arrow-btn">◀</button>
+          <div class="arrow-value">10 ft</div>
+          <button class="arrow-btn">▶</button>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <button class="toggle-btn active">Ball Speed</button>
+        <button class="toggle-btn">Intended Dist</button>
+      </div>
+      <div class="arrow-row">
+        <label>Speed</label>
+        <div class="arrow-control">
+          <button class="arrow-btn">◀</button>
+          <div class="arrow-value">5.5 ft/s</div>
+          <button class="arrow-btn">▶</button>
+        </div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>Aim Angle</span><span class="value">0°</span></div>
+        <input type="range" min="-30" max="30" value="0">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="emoji">⛳</span> Green Conditions</div>
+      <div class="slider-group">
+        <div class="slider-label"><span>Stimpmeter</span><span class="value">10</span></div>
+        <input type="range" min="6" max="14" value="10">
+        <div class="preset-row">
+          <button class="preset-btn">Slow</button>
+          <button class="preset-btn">Med</button>
+          <button class="preset-btn active">Fast</button>
+          <button class="preset-btn">Tour</button>
+        </div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>Slope</span><span class="value">2%</span></div>
+        <input type="range" min="0" max="5" value="2">
+      </div>
+      <div class="clock-container">
+        <div class="clock">
+          <div class="clock-number" style="top:4px;left:50%;transform:translateX(-50%)">12</div>
+          <div class="clock-number" style="top:14px;right:14px">1</div>
+          <div class="clock-number" style="top:50%;right:4px;transform:translateY(-50%)">3</div>
+          <div class="clock-number" style="bottom:14px;right:14px">5</div>
+          <div class="clock-number" style="bottom:4px;left:50%;transform:translateX(-50%)">6</div>
+          <div class="clock-number" style="bottom:14px;left:14px">7</div>
+          <div class="clock-number" style="top:50%;left:4px;transform:translateY(-50%)">9</div>
+          <div class="clock-number" style="top:14px;left:14px">11</div>
+          <div class="clock-number" style="top:28px;right:6px">2</div>
+          <div class="clock-number" style="bottom:6px;right:6px">4</div>
+          <div class="clock-number" style="bottom:28px;left:6px">8</div>
+          <div class="clock-number" style="top:28px;left:6px">10</div>
+          <div class="clock-arrow"></div>
+          <div class="clock-center"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="emoji">🎯</span> Error Model</div>
+      <div class="slider-label"><span>Speed Error</span></div>
+      <div class="error-row">
+        <button class="error-btn active">0%</button>
+        <button class="error-btn">5%</button>
+        <button class="error-btn">10%</button>
+        <button class="error-btn">15%</button>
+        <button class="error-btn">20%</button>
+      </div>
+      <div class="slider-label" style="margin-top:10px"><span>Direction Error</span></div>
+      <div class="error-row">
+        <button class="error-btn active">0°</button>
+        <button class="error-btn">0.4°</button>
+        <button class="error-btn">0.6°</button>
+        <button class="error-btn">1.0°</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="emoji">🌿</span> Mode</div>
+      <div class="toggle-row">
+        <button class="toggle-btn active">Single Putt</button>
+        <button class="toggle-btn">Monte Carlo</button>
+      </div>
+    </div>
+    <div class="card" style="background:transparent;box-shadow:none;padding:0;">
+      <button class="putt-btn">Putt!</button>
+      <button class="clear-btn">Clear</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="emoji">📊</span> Monte Carlo Results</div>
+      <div class="stat-row">
+        <span class="stat-label">Holed</span>
+        <span class="stat-value">72.3%</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Avg Miss Distance</span>
+        <span class="stat-value">1.4 ft</span>
+      </div>
+    </div>
+  </div>
+  <div class="viewport">
+    <div class="green-surface">
+      <div class="hole"></div>
+      <div class="flag"></div>
+      <div class="ball"></div>
+      <div class="putt-line"></div>
+    </div>
+    <div class="viewport-label">3D Viewport</div>
+  </div>
+</body>
+</html>

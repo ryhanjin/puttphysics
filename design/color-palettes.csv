@@ -1,0 +1,25 @@
+Mockup,Role,Color Name,Hex,Usage
+1 - Mushroom Kingdom Classic,Panel Background,Cream,#FFF8E1,Main sidebar background
+1 - Mushroom Kingdom Classic,Card Background,White,#FFFFFF,Section card backgrounds
+1 - Mushroom Kingdom Classic,Primary,Mario Green,#44AF35,Active buttons / Putt button / accents
+1 - Mushroom Kingdom Classic,Accent 1,Mario Red,#E62310,Danger states / miss toast
+1 - Mushroom Kingdom Classic,Accent 2,Mario Yellow,#FCCF00,Highlights / star elements
+1 - Mushroom Kingdom Classic,Text Primary,Charcoal,#2D2D2D,Main body text
+1 - Mushroom Kingdom Classic,Text Muted,Warm Gray,#7A7A7A,Labels / secondary text
+1 - Mushroom Kingdom Classic,Shadow,Warm Brown,rgba(120;80;40;0.15),Card and button shadows
+1 - Mushroom Kingdom Classic,Viewport Background,Golf Green,#4CAF50,3D viewport surround
+1 - Mushroom Kingdom Classic,Border,Light Tan,#E0D5C0,Card borders / dividers
+6 - Mario Party,Panel Background,Bright Gold,#FFE082,Main sidebar background
+6 - Mario Party,Card Background,White,#FFFFFF,Section card backgrounds
+6 - Mario Party,Primary,Mario Red,#E62310,Putt button / primary CTA
+6 - Mario Party,Accent 1,Mario Blue,#009BD9,Active option buttons / highlights
+6 - Mario Party,Accent 2,Mario Green,#44AF35,Section header (Putt Settings)
+6 - Mario Party,Accent 3,Mario Yellow,#FCCF00,Slider tracks / star decorations
+6 - Mario Party,Section Border 1,Green,#44AF35,Putt Settings card border
+6 - Mario Party,Section Border 2,Blue,#009BD9,Green Conditions card border
+6 - Mario Party,Section Border 3,Red,#E62310,Error Model card border
+6 - Mario Party,Section Border 4,Yellow,#FCCF00,Mode card border
+6 - Mario Party,Text Primary,Dark Charcoal,#2D2D2D,Main body text
+6 - Mario Party,Text Muted,Warm Gray,#7A7A7A,Labels / secondary text
+6 - Mario Party,Shadow,Warm Brown,rgba(120;80;40;0.2),Card and button shadows
+6 - Mario Party,Viewport Background,Golf Green,#4CAF50,3D viewport surround

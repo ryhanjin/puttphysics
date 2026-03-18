@@ -115,9 +115,11 @@ function createPresetUI() {
     const btn = document.createElement('button');
     btn.textContent = CAMERA_PRESETS[key].name;
     btn.style.cssText = `
-      background: #1a2a3a; color: #4ecdc4; border: 1px solid #4ecdc4;
-      font-family: monospace; font-size: 11px; padding: 4px 8px;
-      border-radius: 3px; cursor: pointer; text-align: left;
+      background: #F8F8F8; color: #7A7A7A; border: 2px solid #E0E0E0;
+      font-family: 'Fredoka', sans-serif; font-size: 11px; padding: 6px 10px;
+      border-radius: 10px; cursor: pointer; text-align: left;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      transition: all 0.15s ease;
     `;
     btn.addEventListener('click', () => {
       activePreset = key;
@@ -134,11 +136,15 @@ function createPresetUI() {
 function updatePresetBtnStyles() {
   for (const [key, btn] of Object.entries(presetBtns)) {
     if (key === activePreset) {
-      btn.style.background = '#4ecdc4';
-      btn.style.color = '#0a1628';
+      btn.style.background = '#44AF35';
+      btn.style.color = '#FFF';
+      btn.style.borderColor = '#44AF35';
+      btn.style.boxShadow = '0 2px 6px rgba(68,175,53,0.3)';
     } else {
-      btn.style.background = '#1a2a3a';
-      btn.style.color = '#4ecdc4';
+      btn.style.background = '#F8F8F8';
+      btn.style.color = '#7A7A7A';
+      btn.style.borderColor = '#E0E0E0';
+      btn.style.boxShadow = '0 2px 4px rgba(0,0,0,0.06)';
     }
   }
 }

@@ -23,10 +23,10 @@ export function createClockDial(container, onChange) {
     // Background circle
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#1a3d1a';
+    ctx.fillStyle = '#FAFAFA';
     ctx.fill();
-    ctx.strokeStyle = '#4a8a4a';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#E0E0E0';
+    ctx.lineWidth = 3;
     ctx.stroke();
 
     // Hour ticks and labels
@@ -42,7 +42,7 @@ export function createClockDial(container, onChange) {
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
-      ctx.strokeStyle = '#8fbc8f';
+      ctx.strokeStyle = '#CCCCCC';
       ctx.lineWidth = h % 3 === 0 ? 3 : 1;
       ctx.stroke();
 
@@ -51,8 +51,8 @@ export function createClockDial(container, onChange) {
         const labelR = radius - 22;
         const lx = cx + labelR * Math.cos(angle);
         const ly = cy + labelR * Math.sin(angle);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '12px sans-serif';
+        ctx.fillStyle = '#999999';
+        ctx.font = "12px 'Fredoka', sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(h.toString(), lx, ly);
@@ -60,8 +60,8 @@ export function createClockDial(container, onChange) {
     }
 
     // Slope direction labels
-    ctx.fillStyle = '#aaddaa';
-    ctx.font = '9px sans-serif';
+    ctx.fillStyle = '#7A7A7A';
+    ctx.font = "9px 'Fredoka', sans-serif";
     ctx.textAlign = 'center';
     ctx.fillText('DOWN', cx, cy - radius + 30);
     ctx.fillText('UP', cx, cy + radius - 25);
@@ -76,7 +76,7 @@ export function createClockDial(container, onChange) {
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(ax, ay);
-    ctx.strokeStyle = '#ffcc00';
+    ctx.strokeStyle = '#E62310';
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -94,14 +94,14 @@ export function createClockDial(container, onChange) {
       ax - headLen * Math.cos(hourAngle + headAngle),
       ay - headLen * Math.sin(hourAngle + headAngle)
     );
-    ctx.strokeStyle = '#ffcc00';
+    ctx.strokeStyle = '#E62310';
     ctx.lineWidth = 3;
     ctx.stroke();
 
     // Center dot
     ctx.beginPath();
     ctx.arc(cx, cy, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffcc00';
+    ctx.fillStyle = '#E62310';
     ctx.fill();
   }
 

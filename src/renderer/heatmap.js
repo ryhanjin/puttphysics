@@ -32,8 +32,8 @@ export function drawHeatmap(results) {
     const cy = (1 - r.y / length) * CANVAS_SIZE;
 
     const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, blobRadius);
-    gradient.addColorStop(0, 'rgba(252, 207, 0, 0.15)');
-    gradient.addColorStop(1, 'rgba(252, 207, 0, 0)');
+    gradient.addColorStop(0, 'rgba(255, 23, 68, 0.15)');
+    gradient.addColorStop(1, 'rgba(255, 23, 68, 0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(cx - blobRadius, cy - blobRadius, blobRadius * 2, blobRadius * 2);
   }
@@ -74,30 +74,30 @@ export function drawHeatmap(results) {
 }
 
 function heatColor(t) {
-  // Mario power meter: Pipe Green -> Coin Gold -> Fire Orange -> Mario Red
+  // Neon Mushroom: Mint Green -> Neon Yellow -> Neon Orange -> Neon Red
   if (t < 0.33) {
     const s = t / 0.33;
-    // #2CB01A (44,176,26) -> #FCCF00 (252,207,0)
+    // #00C853 (0,200,83) -> #FFEA00 (255,234,0)
     return [
-      Math.round(44 + (252 - 44) * s),
-      Math.round(176 + (207 - 176) * s),
-      Math.round(26 + (0 - 26) * s),
+      Math.round(0 + (255 - 0) * s),
+      Math.round(200 + (234 - 200) * s),
+      Math.round(83 + (0 - 83) * s),
     ];
   } else if (t < 0.66) {
     const s = (t - 0.33) / 0.33;
-    // #FCCF00 (252,207,0) -> #FF6B1A (255,107,26)
+    // #FFEA00 (255,234,0) -> #FF6D00 (255,109,0)
     return [
-      Math.round(252 + (255 - 252) * s),
-      Math.round(207 + (107 - 207) * s),
-      Math.round(0 + (26 - 0) * s),
+      Math.round(255 + (255 - 255) * s),
+      Math.round(234 + (109 - 234) * s),
+      Math.round(0 + (0 - 0) * s),
     ];
   } else {
     const s = (t - 0.66) / 0.34;
-    // #FF6B1A (255,107,26) -> #E62310 (230,35,16)
+    // #FF6D00 (255,109,0) -> #FF1744 (255,23,68)
     return [
-      Math.round(255 + (230 - 255) * s),
-      Math.round(107 + (35 - 107) * s),
-      Math.round(26 + (16 - 26) * s),
+      Math.round(255 + (255 - 255) * s),
+      Math.round(109 + (23 - 109) * s),
+      Math.round(0 + (68 - 0) * s),
     ];
   }
 }

@@ -13,8 +13,9 @@ export function createBall() {
   const geometry = new THREE.SphereGeometry(BALL_RADIUS, 16, 16);
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.3,
-    metalness: 0.1,
+    roughness: 0.2,
+    metalness: 0.05,
+    emissive: 0x222222,
   });
   ballMesh = new THREE.Mesh(geometry, material);
   ballMesh.castShadow = true;

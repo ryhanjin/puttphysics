@@ -22,7 +22,7 @@ export function createGreen() {
     30
   );
   const material = new THREE.MeshStandardMaterial({
-    color: 0x3CB043,
+    color: 0x2E7D32,
     roughness: 0.9,
     metalness: 0.0,
     side: THREE.DoubleSide,
@@ -34,9 +34,9 @@ export function createGreen() {
   // Yellow 3-ft grid overlay
   const gridGroup = new THREE.Group();
   const gridMat = new THREE.LineBasicMaterial({
-    color: 0xFCCF00,
+    color: 0x69F0AE,
     transparent: true,
-    opacity: 0.30,
+    opacity: 0.25,
   });
 
   const gridSpacing = 3; // feet
@@ -66,7 +66,7 @@ export function createGreen() {
     feetToMeters(GREEN_LENGTH + 2)
   );
   const borderMat = new THREE.MeshStandardMaterial({
-    color: 0x5BBD2B,
+    color: 0x33691E,
     roughness: 1.0,
     side: THREE.DoubleSide,
   });
@@ -126,7 +126,7 @@ function updateSlopeGradient(forwardSlope, lateralSlope) {
   if (slopeMag < 0.0001) {
     // No slope — uniform green
     for (let i = 0; i < count; i++) {
-      colors.setXYZ(i, 0.235, 0.690, 0.263); // #3CB043
+      colors.setXYZ(i, 0.180, 0.490, 0.196); // #2E7D32
     }
     colors.needsUpdate = true;
     return;
@@ -143,9 +143,9 @@ function updateSlopeGradient(forwardSlope, lateralSlope) {
   const maxDist = Math.sqrt(halfW * halfW + halfL * halfL);
 
   // Low color (darker green/blue tint) to High color (lighter green/yellow tint)
-  // Slope gradient: #278A33 (dark/downhill) to #5EC962 (light/uphill)
-  const lowR = 0.153, lowG = 0.541, lowB = 0.200;
-  const highR = 0.369, highG = 0.788, highB = 0.384;
+  // Slope gradient: #1B5E20 (dark/downhill) to #43A047 (light/uphill)
+  const lowR = 0.106, lowG = 0.369, lowB = 0.125;
+  const highR = 0.263, highG = 0.627, highB = 0.278;
 
   for (let i = 0; i < count; i++) {
     const x = pos.getX(i);
@@ -216,12 +216,12 @@ export function createClockOverlay() {
   }
 
   // HIGH / LOW labels — in greenGroup so they rotate with gradient
-  highLabel = makeTextSprite('HIGH', 40, '#FCCF00');
+  highLabel = makeTextSprite('HIGH', 40, '#FFEA00');
   highLabel.scale.set(feetToMeters(3.5), feetToMeters(3.5), 1);
   highLabel.position.set(0, 0, 0.01);
   greenGroup.add(highLabel);
 
-  lowLabel = makeTextSprite('LOW', 40, '#009BD9');
+  lowLabel = makeTextSprite('LOW', 40, '#40C4FF');
   lowLabel.scale.set(feetToMeters(3.5), feetToMeters(3.5), 1);
   lowLabel.position.set(0, 0, 0.01);
   greenGroup.add(lowLabel);

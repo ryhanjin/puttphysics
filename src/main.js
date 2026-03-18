@@ -6,6 +6,7 @@ import { createHole, createFlagStick, updateHolePosition } from './renderer/hole
 import {
   drawTrajectory,
   drawScatter,
+  drawSpreadEnvelope,
   clearAll,
   updateAimLine,
 } from './renderer/trajectory.js';
@@ -46,7 +47,7 @@ addToScene(ballMesh);
 let aimHandleMesh = null;
 function createAimHandle() {
   const geo = new THREE.CircleGeometry(feetToMeters(0.25), 16);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xFCCF00, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xFF4081, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   addToScene(mesh);
   return mesh;
@@ -228,11 +229,11 @@ controls.onPutt(async () => {
     });
 
     // Draw actual trajectory
-    drawTrajectory(result.trajectory, 0xFFD700, false);
+    drawTrajectory(result.trajectory, 0xFFEA00, false);
 
     // Draw ghost trajectory if holed
     if (result.ghostTrajectory && result.ghostTrajectory.length > 1) {
-      drawTrajectory(result.ghostTrajectory, 0xFFD700, true);
+      drawTrajectory(result.ghostTrajectory, 0xFFEA00, true);
     }
 
     // Animate ball
@@ -253,7 +254,8 @@ controls.onPutt(async () => {
 
     const worker = getMCWorker();
     worker.onmessage = (e) => {
-      const { results } = e.data;
+      const { results, envelope } = e.data;
+      if (envelope) drawSpreadEnvelope(envelope);
       drawScatter(results);
 
       const missedResults = results.filter((r) => !r.holed);

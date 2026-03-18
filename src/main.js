@@ -1,4 +1,5 @@
-import { initScene } from './renderer/scene.js';
+import * as THREE from 'three';
+import { initScene, setDynamicCamera, getCamera, getRenderer } from './renderer/scene.js';
 import { createGreen, updateGreenSlope, getGreenDimensions } from './renderer/green.js';
 import { createBall, setBallPosition, animateBall } from './renderer/ball.js';
 import { createHole, createFlagStick, updateHolePosition } from './renderer/hole.js';
@@ -6,45 +7,177 @@ import {
   drawTrajectory,
   drawScatter,
   clearAll,
+  updateAimLine,
 } from './renderer/trajectory.js';
 import { drawHeatmap, clearHeatmap } from './renderer/heatmap.js';
 import { simulate } from './physics/simulation.js';
 import { decomposeSlope } from './physics/slope.js';
 import { buildControls } from './ui/controls.js';
 import { updateStats, clearStats } from './ui/statsPanel.js';
-import { addToScene } from './renderer/scene.js';
+import { addToScene, removeFromScene } from './renderer/scene.js';
+import { physicsToWorld } from './renderer/green.js';
+import { feetToMeters, metersToFeet } from './utils/units.js';
 
 // Init 3D scene
 const viewport = document.getElementById('viewport');
-initScene(viewport);
+const { scene, camera, renderer } = initScene(viewport);
 
 // Create green
 const greenGroup = createGreen();
 addToScene(greenGroup);
 
-// Default positions
-const ballStart = { x: 0, y: 0 };
-let holePos = { x: 0, y: 10 };
+// Hole is always at center of green. Ball moves based on distance.
+let holePos = { x: 0, y: 0 };
+let ballStart = { x: 0, y: -10 }; // will be updated by distance
 
-// Create hole and flag
+// Create hole and flag at center
 const holeMesh = createHole(holePos.x, holePos.y);
 addToScene(holeMesh);
-const flagStick = createFlagStick(holePos.x, holePos.y);
+let flagStick = createFlagStick(holePos.x, holePos.y);
 addToScene(flagStick);
 
 // Create ball
 const ballMesh = createBall();
 addToScene(ballMesh);
 
+// Aim endpoint handle (visible dot at end of aim line)
+let aimHandleMesh = null;
+function createAimHandle() {
+  const geo = new THREE.CircleGeometry(feetToMeters(0.25), 16);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x00ffff, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  addToScene(mesh);
+  return mesh;
+}
+aimHandleMesh = createAimHandle();
+
 // Build controls
 const controlsPanel = document.getElementById('controls');
 const controls = buildControls(controlsPanel);
 
-// Update slope visual whenever params might change
-function updateSlopeVisual(params) {
+// Compute aim target from current params — line length = intended distance from speed
+function getAimTarget(params) {
+  const angleRad = (params.angle * Math.PI) / 180;
+  // Intended flat-green distance from current ball speed
+  const intendedDist = params.intendedDistance;
+  return {
+    x: ballStart.x + intendedDist * Math.sin(angleRad),
+    y: ballStart.y + intendedDist * Math.cos(angleRad),
+  };
+}
+
+// Update everything that should respond to param changes
+function onParamsChanged() {
+  const params = controls.getParams();
+
+  // Hole stays at center (0,0). Ball moves back based on distance.
+  ballStart = { x: 0, y: -params.distance };
+
+  // Move ball
+  setBallPosition(ballStart.x, ballStart.y);
+
+  // Update slope visual immediately
   const { forward, lateral } = decomposeSlope(params.slopePercent, params.clockPosition);
   updateGreenSlope(forward, lateral);
+
+  // Update aim line — length = intended distance
+  const aimTarget = getAimTarget(params);
+  updateAimLine(ballStart, aimTarget);
+
+  // Position the aim handle at the end of the aim line
+  const handlePos = physicsToWorld(aimTarget.x, aimTarget.y);
+  handlePos.z += 0.006;
+  aimHandleMesh.position.copy(handlePos);
+
+  // Dynamic camera — frames ball to hole, horizontal movement only
+  setDynamicCamera(ballStart, holePos);
 }
+
+controls.onParamChange(onParamsChanged);
+
+// --- Drag-to-aim on intended line ---
+// Uses pointer events for mouse + touch support
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let isDragging = false;
+
+function pointerToPhysics(clientX, clientY) {
+  const rect = viewport.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, getCamera());
+  const intersects = raycaster.intersectObject(greenGroup, true);
+  if (intersects.length === 0) return null;
+
+  // Convert world → physics coords by undoing green rotation
+  const invPoint = intersects[0].point.clone();
+  const euler = greenGroup.rotation.clone();
+  invPoint.applyEuler(new THREE.Euler(-euler.x, -euler.y, -euler.z, euler.order));
+
+  return {
+    x: metersToFeet(invPoint.x),
+    y: metersToFeet(invPoint.y),
+  };
+}
+
+function isNearHandle(clientX, clientY) {
+  // Check if pointer is near the aim handle (within ~40px on screen)
+  const rect = viewport.getBoundingClientRect();
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+  // Project handle position to screen
+  const handleScreen = aimHandleMesh.position.clone().project(getCamera());
+  const dx = (ndcX - handleScreen.x) * rect.width / 2;
+  const dy = (ndcY - handleScreen.y) * rect.height / 2;
+  return Math.sqrt(dx * dx + dy * dy) < 40;
+}
+
+function applyDrag(clientX, clientY) {
+  const physics = pointerToPhysics(clientX, clientY);
+  if (!physics) return;
+
+  const dx = physics.x - ballStart.x;
+  const dy = physics.y - ballStart.y;
+  const dragDist = Math.sqrt(dx * dx + dy * dy);
+  const angleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
+
+  if (dragDist < 0.5) return; // ignore tiny drags
+
+  controls.setAngle(angleDeg);
+  controls.setIntendedSpeed(dragDist);
+  onParamsChanged();
+}
+
+viewport.addEventListener('pointerdown', (e) => {
+  if (isNearHandle(e.clientX, e.clientY)) {
+    isDragging = true;
+    viewport.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+});
+
+viewport.addEventListener('pointermove', (e) => {
+  // Change cursor when near handle
+  if (!isDragging && isNearHandle(e.clientX, e.clientY)) {
+    viewport.style.cursor = 'grab';
+  } else if (!isDragging) {
+    viewport.style.cursor = 'default';
+  }
+
+  if (!isDragging) return;
+  viewport.style.cursor = 'grabbing';
+  applyDrag(e.clientX, e.clientY);
+});
+
+viewport.addEventListener('pointerup', (e) => {
+  if (isDragging) {
+    isDragging = false;
+    viewport.releasePointerCapture(e.pointerId);
+    viewport.style.cursor = 'default';
+  }
+});
 
 // Web Worker for Monte Carlo
 let mcWorker = null;
@@ -63,20 +196,10 @@ function getMCWorker() {
 controls.onPutt(async () => {
   const params = controls.getParams();
 
-  // Update hole position based on distance
-  holePos = { x: 0, y: params.distance };
-  updateHolePosition(holePos.x, holePos.y);
-  // Update flag stick position too
-  flagStick.position.copy(holeMesh.position);
-
-  // Update slope visual
-  updateSlopeVisual(params);
-
-  // Reset ball to start
+  // Positions already set by onParamsChanged
   setBallPosition(ballStart.x, ballStart.y);
 
   if (params.mode === 'single') {
-    // Single putt mode
     clearAll();
     clearHeatmap();
     clearStats();
@@ -102,7 +225,6 @@ controls.onPutt(async () => {
     // Animate ball
     await animateBall(result.trajectory, 1.5);
 
-    // Show result
     if (result.holed) {
       showToast('Holed!', 'success');
     } else {
@@ -119,17 +241,13 @@ controls.onPutt(async () => {
     const worker = getMCWorker();
     worker.onmessage = (e) => {
       const { results } = e.data;
-
-      // Draw scatter
       drawScatter(results);
 
-      // Draw heatmap
       const missedResults = results.filter((r) => !r.holed);
       if (missedResults.length > 0) {
         drawHeatmap(missedResults);
       }
 
-      // Update stats
       updateStats(results, holePos);
     };
 
@@ -173,5 +291,5 @@ function showToast(message, type) {
   }, 2000);
 }
 
-// Initialize slope visual with default params
-updateSlopeVisual(controls.getParams());
+// Initialize with default params
+onParamsChanged();

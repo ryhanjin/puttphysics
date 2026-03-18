@@ -27,17 +27,33 @@ export function createGreen() {
   greenMesh.receiveShadow = true;
   greenGroup.add(greenMesh);
 
-  // Grid lines for visual slope reference
-  const gridHelper = new THREE.GridHelper(
-    feetToMeters(Math.max(GREEN_WIDTH, GREEN_LENGTH)),
-    20,
-    0x1a6b2a,
-    0x1a6b2a
-  );
-  gridHelper.rotation.x = Math.PI / 2;
-  gridHelper.material.opacity = 0.3;
-  gridHelper.material.transparent = true;
-  greenGroup.add(gridHelper);
+  // Yellow 1-ft grid overlay
+  const gridGroup = new THREE.Group();
+  const gridMat = new THREE.LineBasicMaterial({
+    color: 0xffff00,
+    transparent: true,
+    opacity: 0.35,
+  });
+
+  // Vertical lines (along length)
+  for (let x = -Math.floor(GREEN_WIDTH / 2); x <= Math.floor(GREEN_WIDTH / 2); x++) {
+    const points = [
+      new THREE.Vector3(feetToMeters(x), -feetToMeters(GREEN_LENGTH / 2), 0.002),
+      new THREE.Vector3(feetToMeters(x), feetToMeters(GREEN_LENGTH / 2), 0.002),
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    gridGroup.add(new THREE.Line(geo, gridMat));
+  }
+  // Horizontal lines (along width)
+  for (let y = -Math.floor(GREEN_LENGTH / 2); y <= Math.floor(GREEN_LENGTH / 2); y++) {
+    const points = [
+      new THREE.Vector3(-feetToMeters(GREEN_WIDTH / 2), feetToMeters(y), 0.002),
+      new THREE.Vector3(feetToMeters(GREEN_WIDTH / 2), feetToMeters(y), 0.002),
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    gridGroup.add(new THREE.Line(geo, gridMat));
+  }
+  greenGroup.add(gridGroup);
 
   // Fringe / border
   const borderGeo = new THREE.PlaneGeometry(

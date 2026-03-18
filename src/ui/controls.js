@@ -1,16 +1,49 @@
 import { createClockDial } from './clockDial.js';
 import { createStatsPanel } from './statsPanel.js';
+import { STIMP_EXIT_VELOCITY } from '../physics/constants.js';
 
 /**
- * Build the control panel UI and return an object with:
- *   getParams() — returns current simulation parameters
- *   onPutt(callback) — register putt button handler
- *   onClear(callback) — register clear button handler
- *   statsPanel — reference to stats panel for updates
+ * Build the control panel UI.
+ * Returns getParams(), onPutt(), onClear(), setDistance(), setAngle(), onParamChange()
  */
 export function buildControls(container) {
   let puttCallback = null;
   let clearCallback = null;
+  let paramChangeCallback = null;
+
+  // State
+  let distance = 10;
+  let speedMode = 'speed'; // 'speed' or 'distance'
+  let ballSpeed = 5.5;
+  let intendedDistance = 10;
+  let aimAngle = 0;
+  let stimpmeter = 10;
+  let slopePercent = 2;
+  let speedErrorPct = 10; // 95% range percent
+  let angleErrorIdx = 2; // index into angle error options
+  let mode = 'single';
+  let mcCount = 200;
+
+  const angleErrorOptions = [
+    { label: '0°', sigma: 0 },
+    { label: '0.4°', sigma: 0.2 },
+    { label: '0.6°', sigma: 0.3 },
+    { label: '1.0°', sigma: 0.5 },
+  ];
+
+  const speedErrorOptions = [0, 5, 10, 15, 20];
+
+  function calcFriction() {
+    return (STIMP_EXIT_VELOCITY * STIMP_EXIT_VELOCITY) / (2 * stimpmeter);
+  }
+
+  function distanceToSpeed(dist) {
+    return Math.sqrt(2 * calcFriction() * dist);
+  }
+
+  function speedToDistance(spd) {
+    return (spd * spd) / (2 * calcFriction());
+  }
 
   container.innerHTML = `
     <div class="panel-title">Putt Physics</div>
@@ -18,29 +51,34 @@ export function buildControls(container) {
     <div class="control-section">
       <div class="section-label">Putt Settings</div>
 
-      <label class="control-label">
+      <div class="control-label">
         Distance to Hole
-        <div class="slider-row">
-          <input type="range" id="ctrl-distance" min="1" max="30" step="0.5" value="10">
-          <span id="ctrl-distance-val" class="slider-value">10 ft</span>
+        <div class="arrow-row">
+          <button class="arrow-btn" id="dist-down">◀</button>
+          <span class="arrow-value" id="dist-val">10 ft</span>
+          <button class="arrow-btn" id="dist-up">▶</button>
         </div>
-      </label>
+      </div>
 
-      <label class="control-label">
-        Ball Speed
-        <div class="slider-row">
-          <input type="range" id="ctrl-speed" min="1" max="15" step="0.1" value="5.5">
-          <span id="ctrl-speed-val" class="slider-value">5.5 ft/s</span>
+      <div class="control-label">
+        <div class="speed-toggle-row">
+          <button class="toggle-btn active" id="btn-speed-mode">Ball Speed</button>
+          <button class="toggle-btn" id="btn-dist-mode">Intended Distance</button>
         </div>
-      </label>
+        <div class="arrow-row">
+          <button class="arrow-btn" id="speed-down">◀</button>
+          <span class="arrow-value" id="speed-val">5.5 ft/s</span>
+          <button class="arrow-btn" id="speed-up">▶</button>
+        </div>
+      </div>
 
-      <label class="control-label">
+      <div class="control-label">
         Aim Angle
         <div class="slider-row">
           <input type="range" id="ctrl-angle" min="-30" max="30" step="0.5" value="0">
           <span id="ctrl-angle-val" class="slider-value">0&deg;</span>
         </div>
-      </label>
+      </div>
     </div>
 
     <div class="control-section">
@@ -78,21 +116,19 @@ export function buildControls(container) {
     <div class="control-section">
       <div class="section-label">Error Model</div>
 
-      <label class="control-label">
-        Speed Std Dev
-        <div class="slider-row">
-          <input type="range" id="ctrl-speed-err" min="0" max="2" step="0.05" value="0.3">
-          <span id="ctrl-speed-err-val" class="slider-value">0.3 ft/s</span>
+      <div class="control-label">
+        Speed Error (95% range)
+        <div class="option-buttons" id="speed-error-btns">
+          ${speedErrorOptions.map((v, i) => `<button class="opt-btn ${v === speedErrorPct ? 'active' : ''}" data-idx="${i}">${v}%</button>`).join('')}
         </div>
-      </label>
+      </div>
 
-      <label class="control-label">
-        Direction Std Dev
-        <div class="slider-row">
-          <input type="range" id="ctrl-angle-err" min="0" max="5" step="0.1" value="1">
-          <span id="ctrl-angle-err-val" class="slider-value">1.0&deg;</span>
+      <div class="control-label">
+        Direction Error (95% range)
+        <div class="option-buttons" id="angle-error-btns">
+          ${angleErrorOptions.map((o, i) => `<button class="opt-btn ${i === angleErrorIdx ? 'active' : ''}" data-idx="${i}">${o.label}</button>`).join('')}
         </div>
-      </label>
+      </div>
     </div>
 
     <div class="control-section">
@@ -121,24 +157,88 @@ export function buildControls(container) {
     <div id="stats-container"></div>
   `;
 
-  // Wire up sliders
-  function wireSlider(id, valId, formatter) {
-    const input = container.querySelector(`#${id}`);
-    const valSpan = container.querySelector(`#${valId}`);
-    input.addEventListener('input', () => {
-      valSpan.innerHTML = formatter(input.value);
-    });
+  // Helpers
+  function fireParamChange() {
+    if (paramChangeCallback) paramChangeCallback();
   }
 
-  wireSlider('ctrl-distance', 'ctrl-distance-val', (v) => `${v} ft`);
-  wireSlider('ctrl-speed', 'ctrl-speed-val', (v) => `${v} ft/s`);
-  wireSlider('ctrl-angle', 'ctrl-angle-val', (v) => `${v}&deg;`);
-  wireSlider('ctrl-slope', 'ctrl-slope-val', (v) => `${v}%`);
-  wireSlider('ctrl-speed-err', 'ctrl-speed-err-val', (v) => `${v} ft/s`);
-  wireSlider('ctrl-angle-err', 'ctrl-angle-err-val', (v) => `${v}&deg;`);
-  wireSlider('ctrl-mc-count', 'ctrl-mc-count-val', (v) => v);
+  function updateDistDisplay() {
+    container.querySelector('#dist-val').textContent = `${distance} ft`;
+  }
 
-  // Stimpmeter slider + presets
+  function updateSpeedDisplay() {
+    if (speedMode === 'speed') {
+      container.querySelector('#speed-val').textContent = `${ballSpeed.toFixed(1)} ft/s`;
+    } else {
+      container.querySelector('#speed-val').textContent = `${intendedDistance.toFixed(1)} ft`;
+    }
+  }
+
+  // --- Distance arrows ---
+  container.querySelector('#dist-down').addEventListener('click', () => {
+    distance = Math.max(1, distance - 1);
+    updateDistDisplay();
+    fireParamChange();
+  });
+  container.querySelector('#dist-up').addEventListener('click', () => {
+    distance = Math.min(30, distance + 1);
+    updateDistDisplay();
+    fireParamChange();
+  });
+
+  // --- Speed mode toggle ---
+  const btnSpeedMode = container.querySelector('#btn-speed-mode');
+  const btnDistMode = container.querySelector('#btn-dist-mode');
+
+  btnSpeedMode.addEventListener('click', () => {
+    speedMode = 'speed';
+    btnSpeedMode.classList.add('active');
+    btnDistMode.classList.remove('active');
+    updateSpeedDisplay();
+    fireParamChange();
+  });
+  btnDistMode.addEventListener('click', () => {
+    speedMode = 'distance';
+    btnDistMode.classList.add('active');
+    btnSpeedMode.classList.remove('active');
+    // sync intended distance from current speed
+    intendedDistance = Math.round(speedToDistance(ballSpeed) * 2) / 2;
+    updateSpeedDisplay();
+    fireParamChange();
+  });
+
+  // --- Speed / intended distance arrows ---
+  container.querySelector('#speed-down').addEventListener('click', () => {
+    if (speedMode === 'speed') {
+      ballSpeed = Math.max(0.1, Math.round((ballSpeed - 0.1) * 10) / 10);
+    } else {
+      intendedDistance = Math.max(0.5, Math.round((intendedDistance - 0.5) * 2) / 2);
+      ballSpeed = distanceToSpeed(intendedDistance);
+    }
+    updateSpeedDisplay();
+    fireParamChange();
+  });
+  container.querySelector('#speed-up').addEventListener('click', () => {
+    if (speedMode === 'speed') {
+      ballSpeed = Math.min(15, Math.round((ballSpeed + 0.1) * 10) / 10);
+    } else {
+      intendedDistance = Math.min(50, Math.round((intendedDistance + 0.5) * 2) / 2);
+      ballSpeed = distanceToSpeed(intendedDistance);
+    }
+    updateSpeedDisplay();
+    fireParamChange();
+  });
+
+  // --- Aim angle slider ---
+  const angleInput = container.querySelector('#ctrl-angle');
+  const angleVal = container.querySelector('#ctrl-angle-val');
+  angleInput.addEventListener('input', () => {
+    aimAngle = parseFloat(angleInput.value);
+    angleVal.innerHTML = `${aimAngle}&deg;`;
+    fireParamChange();
+  });
+
+  // --- Stimpmeter ---
   const stimpInput = container.querySelector('#ctrl-stimp');
   const stimpVal = container.querySelector('#ctrl-stimp-val');
   function updateStimpLabel(v) {
@@ -150,34 +250,77 @@ export function buildControls(container) {
     else label = 'Tournament';
     stimpVal.textContent = `${v} (${label})`;
   }
-  stimpInput.addEventListener('input', () => updateStimpLabel(stimpInput.value));
+  stimpInput.addEventListener('input', () => {
+    stimpmeter = parseFloat(stimpInput.value);
+    updateStimpLabel(stimpInput.value);
+    // recalc speed if in intended distance mode
+    if (speedMode === 'distance') {
+      ballSpeed = distanceToSpeed(intendedDistance);
+      updateSpeedDisplay();
+    }
+    fireParamChange();
+  });
 
   container.querySelectorAll('[data-stimp]').forEach((btn) => {
     btn.addEventListener('click', () => {
       stimpInput.value = btn.dataset.stimp;
+      stimpmeter = parseFloat(btn.dataset.stimp);
       updateStimpLabel(btn.dataset.stimp);
+      if (speedMode === 'distance') {
+        ballSpeed = distanceToSpeed(intendedDistance);
+        updateSpeedDisplay();
+      }
+      fireParamChange();
     });
   });
 
-  // Clock dial
+  // --- Slope slider ---
+  const slopeInput = container.querySelector('#ctrl-slope');
+  const slopeVal = container.querySelector('#ctrl-slope-val');
+  slopeInput.addEventListener('input', () => {
+    slopePercent = parseFloat(slopeInput.value);
+    slopeVal.textContent = `${slopePercent}%`;
+    fireParamChange();
+  });
+
+  // --- Clock dial ---
   const clockContainer = container.querySelector('#clock-dial-container');
   const clockLabel = container.querySelector('#clock-label');
   const clockDial = createClockDial(clockContainer, (hour) => {
     const labels = {
-      12: 'Downhill',
-      6: 'Uphill',
-      3: 'Sidehill Right',
-      9: 'Sidehill Left',
+      12: 'Downhill', 6: 'Uphill', 3: 'Sidehill Right', 9: 'Sidehill Left',
     };
     const label = labels[hour] || `${hour} o'clock`;
     clockLabel.textContent = `${hour} o'clock (${label})`;
+    fireParamChange();
   });
 
-  // Mode toggle
+  // --- Speed error buttons ---
+  const speedErrBtns = container.querySelector('#speed-error-btns');
+  speedErrBtns.addEventListener('click', (e) => {
+    const btn = e.target.closest('.opt-btn');
+    if (!btn) return;
+    speedErrBtns.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    speedErrorPct = speedErrorOptions[parseInt(btn.dataset.idx)];
+    fireParamChange();
+  });
+
+  // --- Angle error buttons ---
+  const angleErrBtns = container.querySelector('#angle-error-btns');
+  angleErrBtns.addEventListener('click', (e) => {
+    const btn = e.target.closest('.opt-btn');
+    if (!btn) return;
+    angleErrBtns.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    angleErrorIdx = parseInt(btn.dataset.idx);
+    fireParamChange();
+  });
+
+  // --- Mode toggle ---
   const btnSingle = container.querySelector('#btn-mode-single');
   const btnMC = container.querySelector('#btn-mode-mc');
   const mcOptions = container.querySelector('#mc-options');
-  let mode = 'single';
 
   btnSingle.addEventListener('click', () => {
     mode = 'single';
@@ -192,7 +335,15 @@ export function buildControls(container) {
     mcOptions.classList.remove('hidden');
   });
 
-  // Action buttons
+  // MC count slider
+  const mcCountInput = container.querySelector('#ctrl-mc-count');
+  const mcCountVal = container.querySelector('#ctrl-mc-count-val');
+  mcCountInput.addEventListener('input', () => {
+    mcCount = parseInt(mcCountInput.value);
+    mcCountVal.textContent = mcCount;
+  });
+
+  // --- Action buttons ---
   container.querySelector('#btn-putt').addEventListener('click', () => {
     if (puttCallback) puttCallback();
   });
@@ -200,30 +351,52 @@ export function buildControls(container) {
     if (clearCallback) clearCallback();
   });
 
-  // Stats panel
+  // --- Stats panel ---
   const statsContainer = container.querySelector('#stats-container');
   createStatsPanel(statsContainer);
 
   return {
     getParams() {
+      // speed error: 95% range = speedErrorPct% of speed → σ = (speedErrorPct/200) * speed
+      const speedStdDev = (speedErrorPct / 200) * ballSpeed;
+      const angleStdDev = angleErrorOptions[angleErrorIdx].sigma;
+
       return {
-        distance: parseFloat(container.querySelector('#ctrl-distance').value),
-        speed: parseFloat(container.querySelector('#ctrl-speed').value),
-        angle: parseFloat(container.querySelector('#ctrl-angle').value),
-        stimpmeter: parseFloat(container.querySelector('#ctrl-stimp').value),
-        slopePercent: parseFloat(container.querySelector('#ctrl-slope').value),
+        distance,
+        speed: ballSpeed,
+        intendedDistance: speedToDistance(ballSpeed),
+        angle: aimAngle,
+        stimpmeter,
+        slopePercent,
         clockPosition: clockDial.getValue(),
-        speedStdDev: parseFloat(container.querySelector('#ctrl-speed-err').value),
-        angleStdDev: parseFloat(container.querySelector('#ctrl-angle-err').value),
-        mcCount: parseInt(container.querySelector('#ctrl-mc-count').value),
+        speedStdDev,
+        angleStdDev,
+        mcCount,
         mode,
       };
     },
-    onPutt(cb) {
-      puttCallback = cb;
+    onPutt(cb) { puttCallback = cb; },
+    onClear(cb) { clearCallback = cb; },
+    onParamChange(cb) { paramChangeCallback = cb; },
+
+    // Programmatic setters (for click-to-aim)
+    setDistance(d) {
+      distance = Math.max(1, Math.min(30, Math.round(d)));
+      updateDistDisplay();
     },
-    onClear(cb) {
-      clearCallback = cb;
+    setAngle(a) {
+      aimAngle = Math.max(-30, Math.min(30, Math.round(a * 2) / 2));
+      angleInput.value = aimAngle;
+      angleVal.innerHTML = `${aimAngle}&deg;`;
+    },
+    // Set ball speed from a clicked distance (intended flat-green travel distance)
+    setIntendedSpeed(clickDist) {
+      ballSpeed = Math.max(0.1, Math.min(15, distanceToSpeed(clickDist)));
+      ballSpeed = Math.round(ballSpeed * 10) / 10;
+      if (speedMode === 'distance') {
+        intendedDistance = Math.round(clickDist * 2) / 2;
+      }
+      updateSpeedDisplay();
     },
   };
 }

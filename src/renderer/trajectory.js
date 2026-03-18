@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { physicsToWorld } from './green.js';
 import { addToScene, removeFromScene } from './scene.js';
 
@@ -6,44 +9,45 @@ let currentLines = [];
 let scatterPoints = null;
 let aimLineMesh = null;
 
+function getResolution() {
+  return new THREE.Vector2(window.innerWidth, window.innerHeight);
+}
+
 /**
- * Draw the actual putt trajectory as a solid line.
+ * Draw the actual putt trajectory as a thick line.
  */
-export function drawTrajectory(trajectory, color = 0xffff00, dashed = false) {
-  const points = [];
+export function drawTrajectory(trajectory, color = 0xFFD700, dashed = false) {
+  const positions = [];
   const step = Math.max(1, Math.floor(trajectory.length / 500));
   for (let i = 0; i < trajectory.length; i += step) {
     const pt = trajectory[i];
     const world = physicsToWorld(pt.x, pt.y);
     world.z += 0.005;
-    points.push(world);
+    positions.push(world.x, world.y, world.z);
   }
   const last = trajectory[trajectory.length - 1];
   const lastWorld = physicsToWorld(last.x, last.y);
   lastWorld.z += 0.005;
-  points.push(lastWorld);
+  positions.push(lastWorld.x, lastWorld.y, lastWorld.z);
 
-  const geometry = new THREE.BufferGeometry().setFromPoints(points);
-  let material;
+  const geometry = new LineGeometry();
+  geometry.setPositions(positions);
 
-  if (dashed) {
-    material = new THREE.LineDashedMaterial({
-      color,
-      dashSize: 0.03,
-      gapSize: 0.02,
-      linewidth: 1,
-      transparent: true,
-      opacity: 0.5,
-    });
-  } else {
-    material = new THREE.LineBasicMaterial({
-      color,
-      linewidth: 2,
-    });
-  }
+  const material = new LineMaterial({
+    color,
+    linewidth: dashed ? 3 : 4, // pixels
+    resolution: getResolution(),
+    dashed,
+    dashScale: dashed ? 40 : 1,
+    dashSize: dashed ? 1 : 1,
+    gapSize: dashed ? 0.6 : 0,
+    transparent: dashed,
+    opacity: dashed ? 0.45 : 1,
+    worldUnits: false,
+  });
 
-  const line = new THREE.Line(geometry, material);
-  if (dashed) line.computeLineDistances();
+  const line = new Line2(geometry, material);
+  line.computeLineDistances();
 
   addToScene(line);
   currentLines.push(line);
@@ -69,17 +73,23 @@ export function updateAimLine(ballPos, aimTarget) {
   const end = physicsToWorld(aimTarget.x, aimTarget.y);
   end.z += 0.004;
 
-  const geometry = new THREE.BufferGeometry().setFromPoints([start, end]);
-  const material = new THREE.LineDashedMaterial({
-    color: 0x00ffff,
-    dashSize: 0.02,
-    gapSize: 0.015,
-    linewidth: 1,
+  const geometry = new LineGeometry();
+  geometry.setPositions([start.x, start.y, start.z, end.x, end.y, end.z]);
+
+  const material = new LineMaterial({
+    color: 0xFF6B1A,
+    linewidth: 3, // pixels
+    resolution: getResolution(),
+    dashed: true,
+    dashScale: 50,
+    dashSize: 1,
+    gapSize: 0.7,
     transparent: true,
-    opacity: 0.7,
+    opacity: 0.8,
+    worldUnits: false,
   });
 
-  aimLineMesh = new THREE.Line(geometry, material);
+  aimLineMesh = new Line2(geometry, material);
   aimLineMesh.computeLineDistances();
   addToScene(aimLineMesh);
 }
@@ -92,8 +102,8 @@ export function drawScatter(results) {
 
   const positions = [];
   const colors = [];
-  const colorHoled = new THREE.Color(0x00ff00);
-  const colorMissed = new THREE.Color(0xff3333);
+  const colorHoled = new THREE.Color(0x44DB22);
+  const colorMissed = new THREE.Color(0xE62310);
 
   for (const r of results) {
     const world = physicsToWorld(r.x, r.y);

@@ -34,7 +34,7 @@ export function createFlagStick(holeX, holeY) {
 
   // Stick
   const stickGeo = new THREE.CylinderGeometry(0.003, 0.003, 0.5, 8);
-  const stickMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+  const stickMat = new THREE.MeshStandardMaterial({ color: 0xF5E6C8 });
   const stick = new THREE.Mesh(stickGeo, stickMat);
   stick.position.y = 0.25;
   group.add(stick);
@@ -42,7 +42,7 @@ export function createFlagStick(holeX, holeY) {
   // Flag
   const flagGeo = new THREE.PlaneGeometry(0.1, 0.06);
   const flagMat = new THREE.MeshStandardMaterial({
-    color: 0xff0000,
+    color: 0xE62310,
     side: THREE.DoubleSide,
   });
   const flag = new THREE.Mesh(flagGeo, flagMat);

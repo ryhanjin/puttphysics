@@ -17,7 +17,7 @@ let lastHolePos = null;
 
 export function initScene(container) {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87ceeb);
+  scene.background = new THREE.Color(0x4ABAFF);
 
   camera = new THREE.PerspectiveCamera(
     50,

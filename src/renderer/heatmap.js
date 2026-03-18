@@ -32,8 +32,8 @@ export function drawHeatmap(results) {
     const cy = (1 - r.y / length) * CANVAS_SIZE;
 
     const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, blobRadius);
-    gradient.addColorStop(0, 'rgba(255, 255, 0, 0.15)');
-    gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+    gradient.addColorStop(0, 'rgba(252, 207, 0, 0.15)');
+    gradient.addColorStop(1, 'rgba(252, 207, 0, 0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(cx - blobRadius, cy - blobRadius, blobRadius * 2, blobRadius * 2);
   }
@@ -74,19 +74,31 @@ export function drawHeatmap(results) {
 }
 
 function heatColor(t) {
-  // Blue -> Cyan -> Green -> Yellow -> Red
-  if (t < 0.25) {
-    const s = t / 0.25;
-    return [0, Math.round(s * 255), 255];
-  } else if (t < 0.5) {
-    const s = (t - 0.25) / 0.25;
-    return [0, 255, Math.round((1 - s) * 255)];
-  } else if (t < 0.75) {
-    const s = (t - 0.5) / 0.25;
-    return [Math.round(s * 255), 255, 0];
+  // Mario power meter: Pipe Green -> Coin Gold -> Fire Orange -> Mario Red
+  if (t < 0.33) {
+    const s = t / 0.33;
+    // #2CB01A (44,176,26) -> #FCCF00 (252,207,0)
+    return [
+      Math.round(44 + (252 - 44) * s),
+      Math.round(176 + (207 - 176) * s),
+      Math.round(26 + (0 - 26) * s),
+    ];
+  } else if (t < 0.66) {
+    const s = (t - 0.33) / 0.33;
+    // #FCCF00 (252,207,0) -> #FF6B1A (255,107,26)
+    return [
+      Math.round(252 + (255 - 252) * s),
+      Math.round(207 + (107 - 207) * s),
+      Math.round(0 + (26 - 0) * s),
+    ];
   } else {
-    const s = (t - 0.75) / 0.25;
-    return [255, Math.round((1 - s) * 255), 0];
+    const s = (t - 0.66) / 0.34;
+    // #FF6B1A (255,107,26) -> #E62310 (230,35,16)
+    return [
+      Math.round(255 + (230 - 255) * s),
+      Math.round(107 + (35 - 107) * s),
+      Math.round(26 + (16 - 26) * s),
+    ];
   }
 }
 

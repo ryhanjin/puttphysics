@@ -46,7 +46,7 @@ addToScene(ballMesh);
 let aimHandleMesh = null;
 function createAimHandle() {
   const geo = new THREE.CircleGeometry(feetToMeters(0.25), 16);
-  const mat = new THREE.MeshBasicMaterial({ color: 0x00ffff, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xFCCF00, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   addToScene(mesh);
   return mesh;
@@ -228,11 +228,11 @@ controls.onPutt(async () => {
     });
 
     // Draw actual trajectory
-    drawTrajectory(result.trajectory, 0xffff00, false);
+    drawTrajectory(result.trajectory, 0xFFD700, false);
 
     // Draw ghost trajectory if holed
     if (result.ghostTrajectory && result.ghostTrajectory.length > 1) {
-      drawTrajectory(result.ghostTrajectory, 0xffff00, true);
+      drawTrajectory(result.ghostTrajectory, 0xFFD700, true);
     }
 
     // Animate ball

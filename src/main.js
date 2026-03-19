@@ -240,12 +240,12 @@ controls.onPutt(async () => {
     await animateBall(result.trajectory, 1.5);
 
     if (result.holed) {
-      showToast('Holed!', 'success');
+      showToast('홀인!', 'success');
     } else {
       const dx = result.finalPos.x - holePos.x;
       const dy = result.finalPos.y - holePos.y;
-      const dist = Math.sqrt(dx * dx + dy * dy).toFixed(2);
-      showToast(`Missed by ${dist} ft`, 'miss');
+      const distYards = (Math.sqrt(dx * dx + dy * dy) / 3).toFixed(2);
+      showToast(`${distYards} 야드 빗나감`, 'miss');
     }
   } else {
     // Monte Carlo mode

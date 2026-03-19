@@ -176,7 +176,7 @@ function makeTextSprite(text, fontSize, color) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  ctx.font = `bold ${fontSize}px 'Fredoka', Arial`;
+  ctx.font = `bold ${fontSize}px 'Jua', 'Fredoka', Arial`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color;

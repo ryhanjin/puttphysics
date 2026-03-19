@@ -3,7 +3,7 @@ let panelEl = null;
 export function createStatsPanel(container) {
   panelEl = document.createElement('div');
   panelEl.id = 'stats-panel';
-  panelEl.innerHTML = '<div class="stats-title">Monte Carlo Results</div><div class="stats-body">Run a simulation to see results.</div>';
+  panelEl.innerHTML = '<div class="stats-title">통계 결과</div><div class="stats-body">시뮬레이션을 실행하세요.</div>';
   container.appendChild(panelEl);
   return panelEl;
 }
@@ -37,22 +37,24 @@ export function updateStats(results, holePos) {
   }
   if (missed.length > 0) avgMissDist /= missed.length;
 
+  // Convert feet to yards for display
+  const avgMissYards = (avgMissDist / 3).toFixed(2);
   const pctHoled = ((holed / total) * 100).toFixed(1);
 
   panelEl.innerHTML = `
-    <div class="stats-title">Monte Carlo Results</div>
+    <div class="stats-title">통계 결과</div>
     <div class="stats-body">
       <div class="stat-row stat-big">
-        <span class="stat-label">Holed</span>
+        <span class="stat-label">홀인</span>
         <span class="stat-value">${pctHoled}%</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label">Made / Total</span>
+        <span class="stat-label">홀인/전체</span>
         <span class="stat-value">${holed} / ${total}</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label">Avg Miss Dist</span>
-        <span class="stat-value">${avgMissDist.toFixed(2)} ft</span>
+        <span class="stat-label">평균 오차 거리</span>
+        <span class="stat-value">${avgMissYards} 야드</span>
       </div>
       <div class="stat-divider"></div>
       <div class="stat-row">
@@ -69,5 +71,5 @@ export function updateStats(results, holePos) {
 
 export function clearStats() {
   if (!panelEl) return;
-  panelEl.innerHTML = '<div class="stats-title">Monte Carlo Results</div><div class="stats-body">Run a simulation to see results.</div>';
+  panelEl.innerHTML = '<div class="stats-title">통계 결과</div><div class="stats-body">시뮬레이션을 실행하세요.</div>';
 }

@@ -33,6 +33,14 @@ export function buildControls(container) {
 
   const speedErrorOptions = [0, 5, 10, 15, 20];
 
+  // Unit conversion helpers (display only — physics stays in feet)
+  function feetToYards(ft) {
+    return (ft / 3).toFixed(1);
+  }
+  function feetToMetersStimp(ft) {
+    return (ft * 0.3048).toFixed(1);
+  }
+
   function calcFriction() {
     return (STIMP_EXIT_VELOCITY * STIMP_EXIT_VELOCITY) / (2 * stimpmeter);
   }
@@ -49,21 +57,23 @@ export function buildControls(container) {
     <div class="panel-title">Putt <span>Physics</span></div>
 
     <div class="control-section">
-      <div class="section-label"><span class="emoji">🏌️</span> Putt Settings</div>
+      <div class="section-label"><span class="emoji">🏌️</span> 설정</div>
 
       <div class="control-label">
-        Distance to Hole
+        홀 거리
         <div class="arrow-row">
           <button class="arrow-btn" id="dist-down">◀</button>
-          <span class="arrow-value" id="dist-val">10 ft</span>
+          <span class="arrow-value" id="dist-val">${feetToYards(distance)} 야드</span>
           <button class="arrow-btn" id="dist-up">▶</button>
         </div>
       </div>
 
+      <div class="section-sub-header">퍼팅 세기</div>
+
       <div class="control-label">
         <div class="speed-toggle-row">
-          <button class="toggle-btn active" id="btn-speed-mode">Ball Speed</button>
-          <button class="toggle-btn" id="btn-dist-mode">Intended Distance</button>
+          <button class="toggle-btn active" id="btn-speed-mode">볼 속도</button>
+          <button class="toggle-btn" id="btn-dist-mode">거리로 조절하기</button>
         </div>
         <div class="arrow-row">
           <button class="arrow-btn" id="speed-down">◀</button>
@@ -73,9 +83,11 @@ export function buildControls(container) {
       </div>
 
       <div class="control-label">
-        Aim Angle
+        각도
         <div class="slider-row">
+          <button class="arrow-btn" id="angle-down">◀</button>
           <input type="range" id="ctrl-angle" min="-30" max="30" step="0.5" value="0">
+          <button class="arrow-btn" id="angle-up">▶</button>
           <span id="ctrl-angle-val" class="slider-value">0&deg;</span>
         </div>
       </div>
@@ -85,10 +97,10 @@ export function buildControls(container) {
       <div class="section-label"><span class="emoji">⛳</span> Green Conditions</div>
 
       <label class="control-label">
-        Stimpmeter
+        그린빠르기
         <div class="slider-row">
           <input type="range" id="ctrl-stimp" min="6" max="14" step="0.5" value="10">
-          <span id="ctrl-stimp-val" class="slider-value">10 (Medium)</span>
+          <span id="ctrl-stimp-val" class="slider-value">${feetToMetersStimp(10)} (Medium)</span>
         </div>
         <div class="stimp-presets">
           <button data-stimp="8" class="preset-btn">Slow</button>
@@ -99,7 +111,7 @@ export function buildControls(container) {
       </label>
 
       <label class="control-label">
-        Slope
+        경사도
         <div class="slider-row">
           <input type="range" id="ctrl-slope" min="0" max="5" step="0.5" value="2">
           <span id="ctrl-slope-val" class="slider-value">2%</span>
@@ -107,51 +119,51 @@ export function buildControls(container) {
       </label>
 
       <div class="control-label">
-        Slope Direction (Clock)
+        경사 방향 (시계 시스템)
         <div id="clock-dial-container" class="clock-container"></div>
-        <div id="clock-label" class="clock-label">6 o'clock (Uphill)</div>
+        <div id="clock-label" class="clock-label">6시</div>
       </div>
     </div>
 
     <div class="control-section">
-      <div class="section-label"><span class="emoji">🎯</span> Error Model</div>
+      <div class="section-label"><span class="emoji">🎯</span> 오차범위</div>
 
       <div class="control-label">
-        Speed Error (95% range)
+        거리 오차범위
         <div class="option-buttons" id="speed-error-btns">
           ${speedErrorOptions.map((v, i) => `<button class="opt-btn ${v === speedErrorPct ? 'active' : ''}" data-idx="${i}">${v}%</button>`).join('')}
         </div>
       </div>
 
       <div class="control-label">
-        Direction Error (95% range)
+        방향 오차범위
         <div class="option-buttons" id="angle-error-btns">
           ${angleErrorOptions.map((o, i) => `<button class="opt-btn ${i === angleErrorIdx ? 'active' : ''}" data-idx="${i}">${o.label}</button>`).join('')}
         </div>
       </div>
     </div>
 
+    <div class="control-section action-buttons">
+      <button id="btn-putt" class="btn-primary">Putt!</button>
+      <button id="btn-clear" class="btn-secondary">Clear</button>
+    </div>
+
     <div class="control-section">
       <div class="section-label"><span class="emoji">🌿</span> Mode</div>
       <div class="mode-toggle">
-        <button id="btn-mode-single" class="mode-btn active">Single Putt</button>
-        <button id="btn-mode-mc" class="mode-btn">Monte Carlo</button>
+        <button id="btn-mode-single" class="mode-btn active">한번 퍼팅하기</button>
+        <button id="btn-mode-mc" class="mode-btn">통계 내기</button>
       </div>
 
       <div id="mc-options" class="mc-options hidden">
         <label class="control-label">
-          Number of Putts
+          퍼팅 갯수
           <div class="slider-row">
             <input type="range" id="ctrl-mc-count" min="50" max="1000" step="50" value="200">
             <span id="ctrl-mc-count-val" class="slider-value">200</span>
           </div>
         </label>
       </div>
-    </div>
-
-    <div class="control-section action-buttons">
-      <button id="btn-putt" class="btn-primary">Putt!</button>
-      <button id="btn-clear" class="btn-secondary">Clear</button>
     </div>
 
     <div id="stats-container"></div>
@@ -163,14 +175,14 @@ export function buildControls(container) {
   }
 
   function updateDistDisplay() {
-    container.querySelector('#dist-val').textContent = `${distance} ft`;
+    container.querySelector('#dist-val').textContent = `${feetToYards(distance)} 야드`;
   }
 
   function updateSpeedDisplay() {
     if (speedMode === 'speed') {
       container.querySelector('#speed-val').textContent = `${ballSpeed.toFixed(1)} ft/s`;
     } else {
-      container.querySelector('#speed-val').textContent = `${intendedDistance.toFixed(1)} ft`;
+      container.querySelector('#speed-val').textContent = `${feetToYards(intendedDistance)} 야드`;
     }
   }
 
@@ -229,11 +241,24 @@ export function buildControls(container) {
     fireParamChange();
   });
 
-  // --- Aim angle slider ---
+  // --- Aim angle slider + arrow buttons ---
   const angleInput = container.querySelector('#ctrl-angle');
   const angleVal = container.querySelector('#ctrl-angle-val');
   angleInput.addEventListener('input', () => {
     aimAngle = parseFloat(angleInput.value);
+    angleVal.innerHTML = `${aimAngle}&deg;`;
+    fireParamChange();
+  });
+
+  container.querySelector('#angle-down').addEventListener('click', () => {
+    aimAngle = Math.max(-30, Math.round((aimAngle - 0.5) * 2) / 2);
+    angleInput.value = aimAngle;
+    angleVal.innerHTML = `${aimAngle}&deg;`;
+    fireParamChange();
+  });
+  container.querySelector('#angle-up').addEventListener('click', () => {
+    aimAngle = Math.min(30, Math.round((aimAngle + 0.5) * 2) / 2);
+    angleInput.value = aimAngle;
     angleVal.innerHTML = `${aimAngle}&deg;`;
     fireParamChange();
   });
@@ -248,7 +273,7 @@ export function buildControls(container) {
     else if (num <= 10) label = 'Medium';
     else if (num <= 12) label = 'Fast';
     else label = 'Tournament';
-    stimpVal.textContent = `${v} (${label})`;
+    stimpVal.textContent = `${feetToMetersStimp(num)} (${label})`;
   }
   stimpInput.addEventListener('input', () => {
     stimpmeter = parseFloat(stimpInput.value);
@@ -287,11 +312,7 @@ export function buildControls(container) {
   const clockContainer = container.querySelector('#clock-dial-container');
   const clockLabel = container.querySelector('#clock-label');
   const clockDial = createClockDial(clockContainer, (hour) => {
-    const labels = {
-      12: 'Downhill', 6: 'Uphill', 3: 'Sidehill Right', 9: 'Sidehill Left',
-    };
-    const label = labels[hour] || `${hour} o'clock`;
-    clockLabel.textContent = `${hour} o'clock (${label})`;
+    clockLabel.textContent = `${hour}시`;
     fireParamChange();
   });
 

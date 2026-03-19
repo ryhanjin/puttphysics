@@ -26,7 +26,7 @@
 
 html, body {
   height: 100%;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   background: #E8F5E9;
   color: var(--text);
   overflow: hidden;
@@ -127,7 +127,7 @@ html, body {
   background: #F0F0F0;
   color: #555;
   font-size: 14px;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -156,6 +156,15 @@ html, body {
   padding: 6px 10px;
   border-radius: 10px;
   border: 2px solid #EEE;
+}
+
+/* Sub-header within a section */
+.section-sub-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 8px 0 2px;
+  padding-left: 2px;
 }
 
 /* Slider rows */
@@ -228,7 +237,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   cursor: pointer;
   transition: all 0.15s ease;
   box-shadow: 0 2px 4px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.8);
@@ -266,7 +275,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   cursor: pointer;
   transition: all 0.15s ease;
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -304,7 +313,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 500;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   cursor: pointer;
   transition: all 0.15s ease;
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -357,7 +366,7 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.15s ease;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   box-shadow: 0 2px 4px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.8);
 }
 
@@ -400,7 +409,7 @@ input[type="range"]::-moz-range-thumb {
   color: #FFF;
   font-size: 22px;
   font-weight: 700;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   cursor: pointer;
   letter-spacing: 1px;
   box-shadow:
@@ -435,7 +444,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--text-muted);
   font-size: 14px;
   font-weight: 600;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   cursor: pointer;
   transition: all 0.15s ease;
   box-shadow: 0 2px 4px rgba(0,0,0,0.04);
@@ -531,7 +540,7 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 16px;
   font-size: 18px;
   font-weight: 700;
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Jua', 'Fredoka', sans-serif;
   opacity: 0;
   transition: all 0.3s ease;
   z-index: 1000;

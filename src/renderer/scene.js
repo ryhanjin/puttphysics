@@ -116,7 +116,7 @@ function createPresetUI() {
     btn.textContent = CAMERA_PRESETS[key].name;
     btn.style.cssText = `
       background: #F8F8F8; color: #7A7A7A; border: 2px solid #E0E0E0;
-      font-family: 'Fredoka', sans-serif; font-size: 11px; padding: 6px 10px;
+      font-family: 'Jua', 'Fredoka', sans-serif; font-size: 11px; padding: 6px 10px;
       border-radius: 10px; cursor: pointer; text-align: left;
       box-shadow: 0 2px 4px rgba(0,0,0,0.06);
       transition: all 0.15s ease;

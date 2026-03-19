@@ -1,6 +1,7 @@
 /**
  * Interactive clock-face dial for selecting slope direction.
  * Renders on a <canvas> element. Click/drag to set position.
+ * Korean version: 높음/낮음, arrow points toward center.
  */
 export function createClockDial(container, onChange) {
   const size = 150;
@@ -52,47 +53,50 @@ export function createClockDial(container, onChange) {
         const lx = cx + labelR * Math.cos(angle);
         const ly = cy + labelR * Math.sin(angle);
         ctx.fillStyle = '#999999';
-        ctx.font = "12px 'Fredoka', sans-serif";
+        ctx.font = "12px 'Jua', 'Fredoka', sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(h.toString(), lx, ly);
       }
     }
 
-    // Slope direction labels
+    // Slope direction labels — Korean: 높음 (high) at 12, 낮음 (low) at 6
     ctx.fillStyle = '#7A7A7A';
-    ctx.font = "9px 'Fredoka', sans-serif";
+    ctx.font = "9px 'Jua', 'Fredoka', sans-serif";
     ctx.textAlign = 'center';
-    ctx.fillText('DOWN', cx, cy - radius + 30);
-    ctx.fillText('UP', cx, cy + radius - 25);
+    ctx.fillText('높음', cx, cy - radius + 30);
+    ctx.fillText('낮음', cx, cy + radius - 25);
 
     // Arrow indicating current clock position
+    // REVERSED: arrow points from outer edge TOWARD center
     const hourAngle = ((currentHour - 3) * 30 * Math.PI) / 180;
-    const arrowLen = radius - 30;
-    const ax = cx + arrowLen * Math.cos(hourAngle);
-    const ay = cy + arrowLen * Math.sin(hourAngle);
+    const arrowStart = radius - 30; // start at outer end
+    const sx = cx + arrowStart * Math.cos(hourAngle);
+    const sy = cy + arrowStart * Math.sin(hourAngle);
 
-    // Arrow shaft
+    // Arrow shaft — from outer point toward center
     ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(ax, ay);
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(cx, cy);
     ctx.strokeStyle = '#E62310';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Arrow head
+    // Arrow head — at center end (pointing toward center)
     const headLen = 10;
     const headAngle = 0.4;
+    // The arrow head points toward center, so the head is at (cx, cy)
+    // and the "back" direction is the hourAngle direction (from center outward)
     ctx.beginPath();
-    ctx.moveTo(ax, ay);
+    ctx.moveTo(cx, cy);
     ctx.lineTo(
-      ax - headLen * Math.cos(hourAngle - headAngle),
-      ay - headLen * Math.sin(hourAngle - headAngle)
+      cx + headLen * Math.cos(hourAngle - headAngle),
+      cy + headLen * Math.sin(hourAngle - headAngle)
     );
-    ctx.moveTo(ax, ay);
+    ctx.moveTo(cx, cy);
     ctx.lineTo(
-      ax - headLen * Math.cos(hourAngle + headAngle),
-      ay - headLen * Math.sin(hourAngle + headAngle)
+      cx + headLen * Math.cos(hourAngle + headAngle),
+      cy + headLen * Math.sin(hourAngle + headAngle)
     );
     ctx.strokeStyle = '#E62310';
     ctx.lineWidth = 3;
